@@ -3,9 +3,7 @@
 #include <cstdlib>
 #include <ctime>
 Student::Student(std::string first, std::string family, int dorm, std::string university, int year, std::string nation)
-    : Person(first, family, ), studentUniversity(university), studentDorm(dorm), status("no room"), yearOfStudy(year), yearOfJoiningCampus(0), studentEmail(""), studentPassword("") {
-
-    setNationality(nation);
+    : Person(first, family, {1, 1, 2000}, "Uknown", nation), studentUniversity(university), studentDorm(dorm), status("no room"), yearOfStudy(year), yearOfJoiningCampus(0), studentEmail(""), studentPassword("") {
 
     static bool seeded = false;
     if (!seeded) { std::srand((unsigned int)std::time(nullptr)); seeded = true; }
