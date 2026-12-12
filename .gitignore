@@ -1,0 +1,46 @@
+# Build output
+build/
+build-*/
+out/
+cmake-build-*/
+
+# Qt Creator / IDE configuration
+.qtcreator/
+*.user
+*.user.*
+CMakeLists.txt.user*
+
+# Compiled binaries and intermediate files
+*.o
+*.obj
+*.exe
+*.dll
+*.a
+*.so
+*.dylib
+*.pdb
+*.ilk
+*.exp
+
+# Qt generated sources
+*_autogen/
+moc_*.cpp
+moc_*.h
+ui_*.h
+qrc_*.cpp
+*.moc
+.qmake.stash
+
+# clangd / editor caches and indexes
+*.idx
+.cache/
+compile_commands.json
+
+# Editor and OS noise
+*.autosave
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
