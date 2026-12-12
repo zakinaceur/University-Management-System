@@ -2,7 +2,7 @@
 #define PERSON_H
 #include <iostream>
 #include <string>
-#include "time.h"
+#include "timeutil.h"
 
 struct BirthDate {
     int day;

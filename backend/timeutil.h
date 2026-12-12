@@ -1,5 +1,5 @@
-#ifndef TIME_H
-#define TIME_H
+#ifndef TIMEUTIL_H
+#define TIMEUTIL_H
 
 #include <string>
 
@@ -37,4 +37,4 @@ private:
     void fetchSystemTime();
 };
 
-#endif // TIME_H
+#endif // TIMEUTIL_H

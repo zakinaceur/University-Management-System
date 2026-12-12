@@ -42,8 +42,8 @@ set(BACKEND_SOURCES
         backend/DataManager.cpp
         backend/account.h
         backend/account.cpp
-        backend/time.h
-        backend/time.cpp
+        backend/timeutil.h
+        backend/timeutil.cpp
 )
 
 set(PROJECT_SOURCES
