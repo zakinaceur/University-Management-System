@@ -24,18 +24,32 @@ UNIDORMS/
 ├── .gitignore              # Build output, IDE files and generated sources
 │
 ├── backend/                # Application logic and domain model
-│   ├── Person.h/.cpp       # Abstract base class for people
-│   ├── Student.h/.cpp      # Student (derives from Person)
-│   ├── Employee.h/.cpp     # Employee (derives from Person)
-│   ├── University.h/.cpp   # University with students grouped by year
-│   ├── Dormitory.h/.cpp    # Dormitory owned by a university
-│   ├── block.h/.cpp        # Block inside a dormitory
-│   ├── Room.h/.cpp         # Room inside a block
-│   ├── Restaurant.h/.cpp   # Restaurant inside a dormitory
-│   ├── RestaurantMenu.h/.cpp
-│   ├── DataManager.h/.cpp  # Load/save helpers (JSON)
-│   ├── account.h/.cpp      # Account roles (student, admin, ...)
-│   └── timeutil.h/.cpp     # Date/time helper used by Person
+│   ├── include/            # Public headers
+│   │   ├── Person.h        # Abstract base class for people
+│   │   ├── Student.h       # Student (derives from Person)
+│   │   ├── Employee.h      # Employee (derives from Person)
+│   │   ├── University.h    # University with students grouped by year
+│   │   ├── Dormitory.h     # Dormitory owned by a university
+│   │   ├── block.h         # Block inside a dormitory
+│   │   ├── Room.h          # Room inside a block
+│   │   ├── Restaurant.h    # Restaurant inside a dormitory
+│   │   ├── RestaurantMenu.h
+│   │   ├── DataManager.h   # Load/save helpers (JSON)
+│   │   ├── account.h       # Account roles (student, admin, ...)
+│   │   └── timeutil.h      # Date/time helper used by Person
+│   └── src/                # Implementations, one .cpp per header
+│       ├── Person.cpp
+│       ├── Student.cpp
+│       ├── Employee.cpp
+│       ├── University.cpp
+│       ├── Dormitory.cpp
+│       ├── block.cpp
+│       ├── Room.cpp
+│       ├── Restaurant.cpp
+│       ├── RestaurantMenu.cpp
+│       ├── DataManager.cpp
+│       ├── account.cpp
+│       └── timeutil.cpp
 │
 ├── ui/                     # Qt user interface
 │   ├── main.cpp            # Application entry point
@@ -53,12 +67,13 @@ files and autosave copies) are intentionally ignored by Git.
 
 The code is split into two layers:
 
-* **`backend/`** — pure C++ domain model and application logic. It has no
+* **`backend/`** — pure C++ domain model and application logic. Headers live in
+  `backend/include/` and implementations in `backend/src/`. It has no
   dependency on Qt, which makes it testable and reusable.
 * **`ui/`** — Qt Widgets layer. `main.cpp` starts the application and
   `MainWindow` owns the user interface defined in `mainwindow.ui`.
 
-`CMakeLists.txt` exposes both `backend/` and `ui/` as include directories, so
+`CMakeLists.txt` exposes `backend/include/` and `ui/` as include directories, so
 headers can be included by name (for example `#include "Student.h"`).
 
 ### Class hierarchy
@@ -137,6 +152,7 @@ built with the standard kit.
 ## Conventions
 
 * C++17, Qt naming for the UI layer, `PascalCase` for classes.
-* One class per header/source pair, placed in `backend/` or `ui/`.
+* One class per header/source pair: header in `backend/include/`, implementation
+  in `backend/src/`, UI files in `ui/`.
 * Keep `backend/` free of Qt dependencies.
-* Add new source files to the appropriate list in `CMakeLists.txt`.
+* Add new source files to the matching list in `CMakeLists.txt`.
