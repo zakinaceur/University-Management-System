@@ -149,6 +149,21 @@ built with the standard kit.
 * Planned work: implement JSON persistence, add the login flow, build the
   management screens and cover the model with tests.
 
+## Branching
+
+| Branch    | Purpose                                             |
+| --------- | --------------------------------------------------- |
+| `main`    | Stable, integrated code (both layers)               |
+| `backend` | Domain model, persistence and data logic            |
+| `ui`      | Qt Widgets screens, forms and interactions          |
+
+`backend` and `ui` start from `main` and are long-lived development lines.
+Both contain the complete, buildable project; they mark where work belongs so
+the application keeps compiling while each layer evolves. Keep each branch
+focused on its layer, merge `main` into it when the other layer changes, and
+merge it back into `main` once the work is ready. Short-lived feature branches
+can branch off `backend` or `ui` and be merged back into them.
+
 ## Conventions
 
 * C++17, Qt naming for the UI layer, `PascalCase` for classes.
