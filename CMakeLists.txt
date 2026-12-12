@@ -1,45 +1,60 @@
 cmake_minimum_required(VERSION 3.16)
 project(UNIDORMS VERSION 0.1 LANGUAGES CXX)
+
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
-set(PROJECT_SOURCES
-        main.cpp
-        mainwindow.cpp
-        mainwindow.h
-        mainwindow.ui
+
+# Qt user interface: entry point, main window and designer form
+set(UI_SOURCES
+        ui/main.cpp
+        ui/mainwindow.cpp
+        ui/mainwindow.h
+        ui/mainwindow.ui
 )
+
+# Application logic: domain model and data management
+set(BACKEND_SOURCES
+        backend/Person.h
+        backend/Person.cpp
+        backend/Student.h
+        backend/Student.cpp
+        backend/Employee.h
+        backend/Employee.cpp
+        backend/University.h
+        backend/University.cpp
+        backend/Dormitory.h
+        backend/Dormitory.cpp
+        backend/block.h
+        backend/block.cpp
+        backend/Room.h
+        backend/Room.cpp
+        backend/Restaurant.h
+        backend/Restaurant.cpp
+        backend/RestaurantMenu.h
+        backend/RestaurantMenu.cpp
+        backend/DataManager.h
+        backend/DataManager.cpp
+        backend/account.h
+        backend/account.cpp
+        backend/time.h
+        backend/time.cpp
+)
+
+set(PROJECT_SOURCES
+        ${UI_SOURCES}
+        ${BACKEND_SOURCES}
+)
+
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(UNIDORMS
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
-        Student.h
-        Student.h
-        Student.h
-        Student.cpp
-        University.h
-        Dormitory.h
-        Restaurant.h
-        Room.h
-        DataManager.h
-        Employee.h
-        RestaurantMenu.h
-        Person.h
-        Person.cpp
-        DataManager.cpp
-        Dormitory.cpp
-        Employee.cpp
-        Restaurant.cpp
-        RestaurantMenu.cpp
-        Room.cpp
-        University.cpp
-        block.h block.cpp
-        time.h time.cpp
-        account.h account.cpp
     )
 # Define target properties for Android with Qt 6 as:
 #    set_property(TARGET UNIDORMS APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
@@ -58,8 +73,10 @@ else()
         )
     endif()
 endif()
+
 target_link_libraries(UNIDORMS PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
-target_include_directories(UNIDORMS PRIVATE libs/)
+target_include_directories(UNIDORMS PRIVATE libs/ backend/ ui/)
+
 if(${QT_VERSION} VERSION_LESS 6.1.0)
   set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.UNIDORMS)
 endif()
@@ -70,12 +87,14 @@ set_target_properties(UNIDORMS PROPERTIES
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
 )
+
 include(GNUInstallDirs)
 install(TARGETS UNIDORMS
     BUNDLE DESTINATION .
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
 if(QT_VERSION_MAJOR EQUAL 6)
     qt_finalize_executable(UNIDORMS)
 endif()
