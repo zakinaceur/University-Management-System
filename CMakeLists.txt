@@ -19,36 +19,44 @@ set(UI_SOURCES
 )
 
 # Application logic: domain model and data management
+set(BACKEND_HEADERS
+        backend/include/Person.h
+        backend/include/Student.h
+        backend/include/Employee.h
+        backend/include/University.h
+        backend/include/Dormitory.h
+        backend/include/block.h
+        backend/include/Room.h
+        backend/include/Restaurant.h
+        backend/include/RestaurantMenu.h
+        backend/include/DataManager.h
+        backend/include/account.h
+        backend/include/timeutil.h
+)
+
 set(BACKEND_SOURCES
-        backend/Person.h
-        backend/Person.cpp
-        backend/Student.h
-        backend/Student.cpp
-        backend/Employee.h
-        backend/Employee.cpp
-        backend/University.h
-        backend/University.cpp
-        backend/Dormitory.h
-        backend/Dormitory.cpp
-        backend/block.h
-        backend/block.cpp
-        backend/Room.h
-        backend/Room.cpp
-        backend/Restaurant.h
-        backend/Restaurant.cpp
-        backend/RestaurantMenu.h
-        backend/RestaurantMenu.cpp
-        backend/DataManager.h
-        backend/DataManager.cpp
-        backend/account.h
-        backend/account.cpp
-        backend/timeutil.h
-        backend/timeutil.cpp
+        backend/src/Person.cpp
+        backend/src/Student.cpp
+        backend/src/Employee.cpp
+        backend/src/University.cpp
+        backend/src/Dormitory.cpp
+        backend/src/block.cpp
+        backend/src/Room.cpp
+        backend/src/Restaurant.cpp
+        backend/src/RestaurantMenu.cpp
+        backend/src/DataManager.cpp
+        backend/src/account.cpp
+        backend/src/timeutil.cpp
+)
+
+set(BACKEND_FILES
+        ${BACKEND_HEADERS}
+        ${BACKEND_SOURCES}
 )
 
 set(PROJECT_SOURCES
         ${UI_SOURCES}
-        ${BACKEND_SOURCES}
+        ${BACKEND_FILES}
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -75,7 +83,7 @@ else()
 endif()
 
 target_link_libraries(UNIDORMS PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
-target_include_directories(UNIDORMS PRIVATE libs/ backend/ ui/)
+target_include_directories(UNIDORMS PRIVATE libs/ backend/include/ ui/)
 
 if(${QT_VERSION} VERSION_LESS 6.1.0)
   set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.UNIDORMS)
