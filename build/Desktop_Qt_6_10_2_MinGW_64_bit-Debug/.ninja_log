@@ -1,0 +1,10 @@
+# ninja log v6
+10	1165	8001439768680440	build.ninja	45776bd6d467b88f
+55	1115	8000060211475106	UNIDORMS_autogen/timestamp	b39579717fcb81a9
+55	1115	8000060211475106	C:/Users/naceu/OneDrive/Desktop/UNIDORMS/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug/UNIDORMS_autogen/timestamp	b39579717fcb81a9
+55	1115	8000060211475106	UNIDORMS_autogen/mocs_compilation.cpp	b39579717fcb81a9
+1122	4684	8000060213004736	CMakeFiles/UNIDORMS.dir/main.cpp.obj	435f7547911c1243
+4827	5121	8000060250053918	UNIDORMS.exe	9179dddcf03b87db
+55	1115	8000060211475106	C:/Users/naceu/OneDrive/Desktop/UNIDORMS/build/Desktop_Qt_6_10_2_MinGW_64_bit-Debug/UNIDORMS_autogen/mocs_compilation.cpp	b39579717fcb81a9
+1117	4661	8000060212951672	CMakeFiles/UNIDORMS.dir/UNIDORMS_autogen/mocs_compilation.cpp.obj	79fac9d96384de0
+1127	4827	8000060213050950	CMakeFiles/UNIDORMS.dir/mainwindow.cpp.obj	adc0e5d87f6fd75b
