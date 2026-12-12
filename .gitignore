@@ -44,3 +44,6 @@ compile_commands.json
 Thumbs.db
 .vscode/
 .idea/
+
+# Local notes (assignment brief, not part of the repo)
+PROJECT_SPEC.md
