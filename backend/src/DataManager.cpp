@@ -24,18 +24,13 @@ bool DataManager::save(const University &university, const AccountManager &accou
 {
     s_lastError.clear();
 
-    nlohmann::json root;
-    root["version"] = kFileVersion;
-    root["accounts"] = accounts.toJson();
-    root["university"] = university.toJson();
-
     std::ofstream file(path, std::ios::out | std::ios::trunc);
     if (!file.is_open()) {
         s_lastError = "Could not open file for writing: " + path;
         return false;
     }
 
-    file << root.dump(2);
+    file << serialize(university, accounts);
     if (!file.good()) {
         s_lastError = "Failed while writing file: " + path;
         return false;
@@ -60,9 +55,26 @@ bool DataManager::load(University &university, AccountManager &accounts,
     buffer << file.rdbuf();
     file.close();
 
+    return deserialize(buffer.str(), university, accounts);
+}
+
+std::string DataManager::serialize(const University &university, const AccountManager &accounts)
+{
+    nlohmann::json root;
+    root["version"] = kFileVersion;
+    root["accounts"] = accounts.toJson();
+    root["university"] = university.toJson();
+    return root.dump(2);
+}
+
+bool DataManager::deserialize(const std::string &text, University &university,
+                              AccountManager &accounts)
+{
+    s_lastError.clear();
+
     nlohmann::json root;
     try {
-        root = nlohmann::json::parse(buffer.str());
+        root = nlohmann::json::parse(text);
     } catch (const nlohmann::json::parse_error &error) {
         s_lastError = std::string("Invalid JSON: ") + error.what();
         return false;
@@ -82,18 +94,24 @@ bool DataManager::load(University &university, AccountManager &accounts,
         }
     }
 
-    if (root.contains("accounts") && root["accounts"].is_array()) {
-        accounts.fromJson(root["accounts"]);
-    } else {
-        accounts.fromJson(nlohmann::json::array());
-    }
+    // Well-formed JSON can still hold the wrong types, which throws.
+    try {
+        if (root.contains("accounts") && root["accounts"].is_array()) {
+            accounts.fromJson(root["accounts"]);
+        } else {
+            accounts.fromJson(nlohmann::json::array());
+        }
 
-    // Files saved before accounts existed, or a file with no account left,
-    // still need someone who can sign in.
-    if (accounts.getAccountCount() == 0) {
-        accounts.ensureDefaultAdmin();
-    }
+        // Files saved before accounts existed, or a file with no account left,
+        // still need someone who can sign in.
+        if (accounts.getAccountCount() == 0) {
+            accounts.ensureDefaultAdmin();
+        }
 
-    university.fromJson(root["university"]);
+        university.fromJson(root["university"]);
+    } catch (const std::exception &error) {
+        s_lastError = std::string("Unexpected data: ") + error.what();
+        return false;
+    }
     return true;
 }
