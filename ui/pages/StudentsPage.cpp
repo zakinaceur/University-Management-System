@@ -17,10 +17,12 @@
 #include "widgets/Avatar.h"
 #include "widgets/CardTable.h"
 #include "widgets/Controls.h"
+#include "widgets/FitBox.h"
 
 namespace
 {
-constexpr int PageSize = 10;
+constexpr int RowHeight = 56;
+constexpr int TableChrome = 44 + 64 + 2; // header, footer and border
 QString qs(const std::string &text) { return QString::fromStdString(text); }
 }
 
@@ -31,7 +33,8 @@ StudentsPage::StudentsPage(DataService &data, QWidget *parent)
     , m_year(new QComboBox)
     , m_status(new QComboBox)
     , m_filters(new QWidget)
-    , m_table(new QVBoxLayout)
+    , m_fit(new FitBox(RowHeight, 0, TableChrome, 1,
+                       [this](int perPage) { return table(perPage); }))
 {
     m_search->setPlaceholderText(tr("Search by name or ID"));
     m_search->setClearButtonEnabled(true);
@@ -63,11 +66,11 @@ StudentsPage::StudentsPage(DataService &data, QWidget *parent)
     // The filters stay alive between refreshes; only the table is rebuilt.
     auto *layout = static_cast<QVBoxLayout *>(this->layout());
     layout->insertWidget(1, m_filters);
-    layout->insertLayout(2, m_table);
+    layout->insertWidget(2, m_fit, 1);
 
     auto changed = [this] {
         m_page = 0;
-        rebuildTable();
+        m_fit->rebuild();
     };
     connect(m_search, &QLineEdit::textChanged, this, changed);
     connect(m_dormitory, &QComboBox::currentIndexChanged, this, changed);
@@ -116,13 +119,11 @@ void StudentsPage::refresh()
     m_dormitory->setCurrentIndex(qMax(0, m_dormitory->findData(chosen)));
     m_dormitory->blockSignals(false);
 
-    rebuildTable();
+    m_fit->rebuild();
 }
 
-void StudentsPage::rebuildTable()
+QWidget *StudentsPage::table(int perPage)
 {
-    ui::clear(m_table);
-
     const QString needle = m_search->text().trimmed();
     const int dormitory = m_dormitory->currentData().toInt();
     const int year = m_year->currentData().toInt();
@@ -140,10 +141,10 @@ void StudentsPage::rebuildTable()
         m_matches.append(student.getStudentId());
     }
 
-    const int pages = qMax(1, int((m_matches.size() + PageSize - 1) / PageSize));
+    const int pages = qMax(1, int((m_matches.size() + perPage - 1) / perPage));
     m_page = qBound(0, m_page, pages - 1);
-    const int first = m_page * PageSize;
-    const int last = qMin(first + PageSize, int(m_matches.size()));
+    const int first = m_page * perPage;
+    const int last = qMin(first + perPage, int(m_matches.size()));
 
     auto *all = new QCheckBox;
     auto *head = new QWidget;
@@ -192,7 +193,7 @@ void StudentsPage::rebuildTable()
                                             : QStringLiteral("—")),
              ui::label(student.isAssigned() ? qs(student.getRoomNumber()) : QStringLiteral("—"),
                        "mono"),
-             tag, more});
+             tag, more}, RowHeight);
         row->setProperty("hoverable", true);
 
         connect(check, &QCheckBox::toggled, row,
@@ -231,42 +232,11 @@ void StudentsPage::rebuildTable()
         footerLayout->addWidget(ui::label(tr("Showing %1–%2 of %3").arg(first + 1).arg(last)
                                               .arg(m_matches.size()), "small"));
         footerLayout->addStretch();
-        footerLayout->addWidget(pager(pages));
+        footerLayout->addWidget(ui::pager(m_page, pages, [this](int target) {
+            m_page = target;
+            m_fit->rebuild();
+        }));
         table->addFooter(footer);
     }
-    m_table->addWidget(table);
-}
-
-QWidget *StudentsPage::pager(int pages)
-{
-    auto *box = new QWidget;
-    auto *layout = new QHBoxLayout(box);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(4);
-
-    auto add = [&](const QString &text, int target, bool current) {
-        QPushButton *button = ui::button(text, current ? "primary" : "secondary", QString(), true);
-        button->setEnabled(target >= 0 && target < pages);
-        connect(button, &QPushButton::clicked, this, [this, target] {
-            m_page = target;
-            rebuildTable();
-        });
-        layout->addWidget(button);
-    };
-
-    add(QStringLiteral("‹"), m_page - 1, false);
-    int previous = -1;
-    for (int i = 0; i < pages; ++i) {
-        // First, last and the neighbours of the current page.
-        if (i != 0 && i != pages - 1 && qAbs(i - m_page) > 1) {
-            continue;
-        }
-        if (i - previous > 1) {
-            layout->addWidget(ui::label(QStringLiteral("…"), "small"));
-        }
-        add(QString::number(i + 1), i, i == m_page);
-        previous = i;
-    }
-    add(QStringLiteral("›"), m_page + 1, false);
-    return box;
+    return table;
 }

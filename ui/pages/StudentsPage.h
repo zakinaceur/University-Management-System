@@ -22,16 +22,15 @@ public:
 
 private:
     void clearFilters();
-    void rebuildTable();
+    QWidget *table(int perPage);
     bool isFiltering() const;
-    QWidget *pager(int pages);
 
     QLineEdit *m_search;
     QComboBox *m_dormitory;
     QComboBox *m_year;
     QComboBox *m_status;
     QWidget *m_filters;
-    class QVBoxLayout *m_table;
+    class FitBox *m_fit;
     QList<long long> m_matches;
     int m_page = 0;
 };
