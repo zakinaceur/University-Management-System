@@ -16,9 +16,13 @@
 #include "services/DataService.h"
 #include "widgets/CardTable.h"
 #include "widgets/Controls.h"
+#include "widgets/FitBox.h"
 
 namespace
 {
+constexpr int CardHeight = 224;
+constexpr int BlockRow = 48;
+constexpr int PagerHeight = 48;
 QString qs(const std::string &text) { return QString::fromStdString(text); }
 int percent(double rate) { return qRound(rate * 100); }
 
@@ -39,6 +43,7 @@ bool restaurantOpen(const Restaurant &restaurant)
 DormitoriesPage::DormitoriesPage(DataService &data, QWidget *parent)
     : Page(data, tr("Dormitories"), parent)
 {
+    fillHeight();
 }
 
 QString DormitoriesPage::title() const
@@ -56,6 +61,7 @@ void DormitoriesPage::open(int dormitoryId)
 {
     m_open = dormitoryId;
     m_tab = 0;
+    m_blockPage = 0;
     m_rooms = RoomFilter();
     refresh();
     emit titleChanged();
@@ -90,20 +96,41 @@ void DormitoriesPage::showList()
     if (dormitories.empty()) {
         body()->addWidget(ui::emptyState("building", tr("No dormitories yet"),
                                          tr("Add one to start creating rooms.")));
+        body()->addStretch();
         return;
     }
+    body()->addWidget(new FitBox(CardHeight, theme::CardGap, PagerHeight, 2,
+                                 [this](int perPage) { return cards(perPage); }),
+                      1);
+}
 
+QWidget *DormitoriesPage::cards(int perPage)
+{
+    const auto &dormitories = m_data.university().getDormitories();
+    const int pages = qMax(1, int((int(dormitories.size()) + perPage - 1) / perPage));
+    m_listPage = qBound(0, m_listPage, pages - 1);
+    const int first = m_listPage * perPage;
+
+    auto *content = new QWidget;
+    auto *list = new QVBoxLayout(content);
+    list->setContentsMargins(0, 0, 0, 0);
+    list->setSpacing(12);
     auto *grid = new QGridLayout;
     grid->setSpacing(theme::CardGap);
     grid->setColumnStretch(0, 1);
     grid->setColumnStretch(1, 1);
-    int index = 0;
+    int index = -1;
     for (const Dormitory &dormitory : dormitories) {
+        ++index;
+        if (index < first || index >= first + perPage) {
+            continue;
+        }
         const int id = dormitory.getId();
         const double rate = dormitory.getOccupancyRate();
 
         auto *card = new ClickableFrame(QStringLiteral("card"));
         card->setProperty("hoverable", true);
+        card->setFixedHeight(CardHeight);
         auto *top = new QHBoxLayout;
         top->addWidget(ui::label(qs(dormitory.getName()), "h2"));
         top->addStretch();
@@ -121,8 +148,8 @@ void DormitoriesPage::showList()
         bottom->addWidget(view);
 
         auto *layout = new QVBoxLayout(card);
-        layout->setContentsMargins(24, 24, 24, 20);
-        layout->setSpacing(12);
+        layout->setContentsMargins(24, 20, 24, 16);
+        layout->setSpacing(10);
         layout->addLayout(top);
         layout->addWidget(ui::label(qs(dormitory.getAddress()), "muted"));
         layout->addWidget(ui::bar(rate, rate >= 0.9 ? "almost" : ""));
@@ -131,21 +158,48 @@ void DormitoriesPage::showList()
 
         connect(card, &ClickableFrame::clicked, this, [this, id] { open(id); });
         connect(view, &QPushButton::clicked, this, [this, id] { open(id); });
-        grid->addWidget(card, index / 2, index % 2);
-        ++index;
+        grid->addWidget(card, (index - first) / 2, (index - first) % 2);
     }
-    body()->addLayout(grid);
+    list->addLayout(grid);
+    if (pages > 1) {
+        list->addWidget(ui::pager(m_listPage, pages,
+                                  [this](int target) {
+                                      m_listPage = target;
+                                      refresh();
+                                  }),
+                        0, Qt::AlignHCenter);
+    }
+    return content;
 }
 
-QWidget *DormitoriesPage::blockTable(const Dormitory &dormitory, bool withActions)
+// The blocks that fit, with a pager when there are more.
+QWidget *DormitoriesPage::blockList(int dormitoryId, bool withActions)
+{
+    return new FitBox(BlockRow, 0, 44 + 2 + PagerHeight, 1,
+                      [this, dormitoryId, withActions](int perPage) {
+                          const Dormitory *dormitory = m_data.dormitory(dormitoryId);
+                          return dormitory ? blockTable(*dormitory, withActions, perPage)
+                                           : new QWidget;
+                      });
+}
+
+QWidget *DormitoriesPage::blockTable(const Dormitory &dormitory, bool withActions, int perPage)
 {
     const int id = dormitory.getId();
+    const int pages = qMax(1, (dormitory.getBlockCount() + perPage - 1) / perPage);
+    m_blockPage = qBound(0, m_blockPage, pages - 1);
+    const int first = m_blockPage * perPage;
+    int index = -1;
     auto *table = new CardTable({5, 4, 4, 4, 3},
         withActions ? QStringList{tr("Block"), tr("Rooms"), tr("Students"), tr("Occupancy"),
                                   tr("Actions")}
                     : QStringList{tr("Block"), tr("Floors"), tr("Rooms"), tr("Occupancy"),
                                   QString()});
     for (const Block &block : dormitory.getBlocks()) {
+        ++index;
+        if (index < first || index >= first + perPage) {
+            continue;
+        }
         const QString name = qs(block.getName());
         QSet<int> floors;
         for (const Room &room : block.getRooms()) {
@@ -174,7 +228,8 @@ QWidget *DormitoriesPage::blockTable(const Dormitory &dormitory, bool withAction
              ui::label(QString::number(withActions ? block.getRoomCount() : int(floors.size()))),
              ui::label(QString::number(withActions ? block.getOccupiedBeds()
                                                    : block.getRoomCount())),
-             ui::label(tr("%1%").arg(percent(block.getOccupancyRate()))), more});
+             ui::label(tr("%1%").arg(percent(block.getOccupancyRate()))), more},
+            BlockRow);
         row->setProperty("hoverable", true);
         connect(row, &ClickableFrame::clicked, this,
                 [this, id, name] { emit blockRequested(id, name); });
@@ -182,6 +237,12 @@ QWidget *DormitoriesPage::blockTable(const Dormitory &dormitory, bool withAction
     if (dormitory.getBlockCount() == 0) {
         table->addBody(ui::emptyState("building", tr("No blocks yet"),
                                       tr("Add a block to create rooms.")));
+    }
+    if (pages > 1) {
+        table->addFooter(ui::pager(m_blockPage, pages, [this](int target) {
+            m_blockPage = target;
+            refresh();
+        }));
     }
     return table;
 }
@@ -231,19 +292,16 @@ void DormitoriesPage::showDetails(const Dormitory &dormitory)
     occupancyLayout->addWidget(ui::label(tr("Occupancy — %1%").arg(percent(rate)), "h3"));
     occupancyLayout->addWidget(ui::bar(rate, rate >= 0.9 ? "almost" : ""));
     overview->addWidget(occupancy);
-    overview->addWidget(blockTable(dormitory, false));
-    overview->addStretch();
+    overview->addWidget(blockList(id, false), 1);
 
     QVBoxLayout *blocks = newTab(tr("Blocks"));
-    blocks->addWidget(blockTable(dormitory, true));
-    blocks->addStretch();
+    blocks->addWidget(blockList(id, true), 1);
 
     QVBoxLayout *rooms = newTab(tr("Rooms"));
     m_rooms.dormitoryId = id;
     auto *view = new RoomsView(m_data, m_rooms, true);
     connect(view, &RoomsView::roomRequested, this, &Page::roomRequested);
-    rooms->addWidget(view);
-    rooms->addStretch();
+    rooms->addWidget(view, 1);
 
     QVBoxLayout *food = newTab(tr("Restaurant"));
     const Restaurant &restaurant = dormitory.getRestaurant();
@@ -270,5 +328,5 @@ void DormitoriesPage::showDetails(const Dormitory &dormitory)
 
     tabs->setCurrentIndex(m_tab);
     connect(tabs, &QTabWidget::currentChanged, this, [this](int index) { m_tab = index; });
-    body()->addWidget(tabs);
+    body()->addWidget(tabs, 1);
 }

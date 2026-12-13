@@ -23,10 +23,14 @@ signals:
 private:
     void showList();
     void showDetails(const class Dormitory &dormitory);
-    QWidget *blockTable(const Dormitory &dormitory, bool withActions);
+    QWidget *cards(int perPage);
+    QWidget *blockList(int dormitoryId, bool withActions);
+    QWidget *blockTable(const Dormitory &dormitory, bool withActions, int perPage);
 
     int m_open = 0; // 0 = the list
     int m_tab = 0;
+    int m_listPage = 0;
+    int m_blockPage = 0;
     RoomFilter m_rooms;
 };
 
