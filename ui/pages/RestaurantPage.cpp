@@ -149,7 +149,7 @@ void RestaurantPage::buildWeek(QVBoxLayout *layout)
         }
     });
 
-    auto *table = new CardTable({14, 32, 32, 32},
+    auto *table = new CardTable({10, 26, 32, 32},
                                 QStringList{tr("Day"), tr("Breakfast"), tr("Lunch"),
                                             tr("Dinner")});
     for (const int day : {6, 0, 1, 2, 3, 4, 5}) { // Sunday first
@@ -181,7 +181,7 @@ void RestaurantPage::buildWeek(QVBoxLayout *layout)
             });
             cells.append(cell);
         }
-        table->addRow(cells, 72);
+        table->addRow(cells, 60);
     }
     layout->addWidget(table);
     layout->addStretch();

@@ -7,6 +7,7 @@
 
 class QLineEdit;
 class QListWidget;
+class QPushButton;
 
 // Editor of one meal: hours, a draggable list of dishes and a note.
 class MealCard : public QFrame
@@ -29,6 +30,7 @@ private:
     QLineEdit *m_start;
     QLineEdit *m_end;
     QListWidget *m_items;
+    QPushButton *m_add = nullptr;
     QLineEdit *m_note;
     bool m_savePending = false;
 };

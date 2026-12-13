@@ -18,7 +18,8 @@
 
 namespace
 {
-constexpr int RowHeight = 44;
+constexpr int RowHeight = 40;
+constexpr int MaxDishes = 9; // more would not fit on the screen
 
 QRect trashArea(const QStyleOptionViewItem &option)
 {
@@ -131,7 +132,8 @@ MealCard::MealCard(MealType type, const Meal &meal, QWidget *parent)
         entry->setFlags(entry->flags() | Qt::ItemIsEditable);
     }
 
-    QPushButton *add = ui::link(tr("+ Add item"));
+    m_add = ui::link(tr("+ Add item"));
+    QPushButton *add = m_add;
     m_note->setObjectName(QStringLiteral("mealNote"));
     m_note->setPlaceholderText(tr("Note (optional)"));
 
@@ -193,6 +195,7 @@ Meal MealCard::meal() const
 void MealCard::fitList()
 {
     m_items->setFixedHeight(m_items->count() * RowHeight + 2);
+    m_add->setVisible(m_items->count() < MaxDishes);
 }
 
 // A drag reports several model changes; save once, when they are all done.

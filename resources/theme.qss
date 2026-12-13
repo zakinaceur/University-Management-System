@@ -118,7 +118,7 @@ QFrame#tableRow { background: transparent; border: none; border-top: 1px solid #
 QFrame#tableRow[hoverable="true"]:hover { background: #F8FAFC; }
 QFrame#tableRow[selected="true"] { background: #CCFBF1; }
 QFrame#tableFooter { background: transparent; border: none; border-top: 1px solid #E2E8F0; }
-QLineEdit#cellEdit { border: 1px solid transparent; background: transparent; padding: 0 6px; }
+QLineEdit#cellEdit { border: 1px solid transparent; background: transparent; padding: 0 4px; font-size: 12px; }
 QLineEdit#cellEdit:focus { border: 2px solid #0D9488; background: #FFFFFF; }
 
 /* Small pieces */
