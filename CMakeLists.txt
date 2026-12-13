@@ -23,6 +23,8 @@ set(BACKEND_HEADERS
         backend/include/Person.h
         backend/include/Student.h
         backend/include/Employee.h
+        backend/include/Account.h
+        backend/include/AccountManager.h
         backend/include/University.h
         backend/include/Dormitory.h
         backend/include/Block.h
@@ -30,6 +32,7 @@ set(BACKEND_HEADERS
         backend/include/Restaurant.h
         backend/include/RestaurantMenu.h
         backend/include/DataManager.h
+        backend/include/Hash.h
         backend/include/timeutil.h
 )
 
@@ -37,6 +40,8 @@ set(BACKEND_SOURCES
         backend/src/Person.cpp
         backend/src/Student.cpp
         backend/src/Employee.cpp
+        backend/src/Account.cpp
+        backend/src/AccountManager.cpp
         backend/src/University.cpp
         backend/src/Dormitory.cpp
         backend/src/Block.cpp
@@ -44,6 +49,7 @@ set(BACKEND_SOURCES
         backend/src/Restaurant.cpp
         backend/src/RestaurantMenu.cpp
         backend/src/DataManager.cpp
+        backend/src/Hash.cpp
         backend/src/timeutil.cpp
 )
 

@@ -1,4 +1,5 @@
 #include "RestaurantMenu.h"
+#include <algorithm>
 
 bool Meal::isEmpty() const
 {

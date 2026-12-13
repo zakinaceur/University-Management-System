@@ -115,6 +115,10 @@ void Block::fromJson(const nlohmann::json &data)
             }
             Room room;
             room.fromJson(roomData);
+            if (room.getNumber().empty() || room.getCapacity() < 1
+                || findRoom(room.getNumber())) {
+                continue;
+            }
             m_rooms.push_back(room);
         }
     }

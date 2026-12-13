@@ -4,6 +4,11 @@
 
 std::string DataManager::s_lastError = "";
 
+namespace
+{
+constexpr int kFileVersion = 2;
+}
+
 std::string DataManager::defaultPath()
 {
     return "unidorms_data.json";
@@ -14,12 +19,14 @@ const std::string &DataManager::lastError()
     return s_lastError;
 }
 
-bool DataManager::save(const University &university, const std::string &path)
+bool DataManager::save(const University &university, const AccountManager &accounts,
+                       const std::string &path)
 {
     s_lastError.clear();
 
     nlohmann::json root;
-    root["version"] = 1;
+    root["version"] = kFileVersion;
+    root["accounts"] = accounts.toJson();
     root["university"] = university.toJson();
 
     std::ofstream file(path, std::ios::out | std::ios::trunc);
@@ -38,7 +45,8 @@ bool DataManager::save(const University &university, const std::string &path)
     return true;
 }
 
-bool DataManager::load(University &university, const std::string &path)
+bool DataManager::load(University &university, AccountManager &accounts,
+                       const std::string &path)
 {
     s_lastError.clear();
 
@@ -68,10 +76,22 @@ bool DataManager::load(University &university, const std::string &path)
 
     if (root.contains("version") && root["version"].is_number_integer()) {
         const int version = root["version"].get<int>();
-        if (version > 1) {
+        if (version > kFileVersion) {
             s_lastError = "Unsupported file version: " + std::to_string(version);
             return false;
         }
+    }
+
+    if (root.contains("accounts") && root["accounts"].is_array()) {
+        accounts.fromJson(root["accounts"]);
+    } else {
+        accounts.fromJson(nlohmann::json::array());
+    }
+
+    // Files saved before accounts existed, or a file with no account left,
+    // still need someone who can sign in.
+    if (accounts.getAccountCount() == 0) {
+        accounts.ensureDefaultAdmin();
     }
 
     university.fromJson(root["university"]);

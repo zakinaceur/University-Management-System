@@ -27,6 +27,7 @@ public:
     int getAvailableBeds() const;
     double getOccupancyRate() const;
     std::string getStatus() const;
+    void clearOccupants();
 
     nlohmann::json toJson() const;
     void fromJson(const nlohmann::json &data);

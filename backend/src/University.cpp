@@ -38,6 +38,9 @@ long long University::addStudent(const std::string &firstName, const std::string
     if (firstName.empty() || familyName.empty()) {
         return -1;
     }
+    if (!birthDate.isValid()) {
+        return -1;
+    }
     if (!Student::isValidAcademicYear(academicYear)) {
         return -1;
     }
@@ -54,6 +57,15 @@ long long University::addStudent(const std::string &firstName, const std::string
 bool University::addStudent(const Student &student)
 {
     if (student.getStudentId() <= 0 || findStudent(student.getStudentId())) {
+        return false;
+    }
+    if (student.getFirstName().empty() || student.getFamilyName().empty()) {
+        return false;
+    }
+    if (!student.getBirthDate().isValid() || !Student::isValidAcademicYear(student.getAcademicYear())) {
+        return false;
+    }
+    if (!student.getEmail().empty() && !Student::isValidEmail(student.getEmail())) {
         return false;
     }
     m_students.push_back(student);
@@ -137,6 +149,11 @@ bool University::addDormitory(const Dormitory &dormitory)
         || findDormitory(dormitory.getId())) {
         return false;
     }
+    for (const auto &existing : m_dormitories) {
+        if (existing.getName() == dormitory.getName()) {
+            return false;
+        }
+    }
     m_dormitories.push_back(dormitory);
     return true;
 }
@@ -151,10 +168,16 @@ bool University::removeDormitory(int dormitoryId)
         return false;
     }
 
-    // Students living in the dormitory lose their assignment.
+    // Students living in the dormitory lose their assignment, and employees
+    // working there are no longer attached to a dormitory.
     for (auto &student : m_students) {
         if (student.getDormitoryId() == dormitoryId) {
             student.clearAssignment();
+        }
+    }
+    for (auto &employee : m_employees) {
+        if (employee.getDormitoryId() == dormitoryId) {
+            employee.setDormitoryId(-1);
         }
     }
 
@@ -323,9 +346,10 @@ void University::fromJson(const nlohmann::json &data)
             }
             Student student;
             student.fromJson(studentData);
-            if (student.getStudentId() > 0) {
-                m_students.push_back(student);
+            if (student.getStudentId() <= 0 || findStudent(student.getStudentId())) {
+                continue;
             }
+            m_students.push_back(student);
         }
     }
 
@@ -336,9 +360,10 @@ void University::fromJson(const nlohmann::json &data)
             }
             Employee employee;
             employee.fromJson(employeeData);
-            if (employee.getEmployeeId() > 0) {
-                m_employees.push_back(employee);
+            if (employee.getEmployeeId() <= 0 || findEmployee(employee.getEmployeeId())) {
+                continue;
             }
+            m_employees.push_back(employee);
         }
     }
 
@@ -349,9 +374,60 @@ void University::fromJson(const nlohmann::json &data)
             }
             Dormitory dormitory;
             dormitory.fromJson(dormitoryData);
-            if (dormitory.getId() > 0) {
-                m_dormitories.push_back(dormitory);
+            if (dormitory.getId() <= 0 || dormitory.getName().empty()
+                || findDormitory(dormitory.getId())) {
+                continue;
+            }
+            m_dormitories.push_back(dormitory);
+        }
+    }
+
+    // Students and rooms each store the assignment. After a manual edit they can
+    // disagree, so the rooms are rebuilt from the students, respecting capacity.
+    rebuildAssignments();
+}
+
+void University::rebuildAssignments()
+{
+    struct Assignment {
+        long long studentId;
+        int dormitoryId;
+        std::string blockName;
+        std::string roomNumber;
+    };
+
+    std::vector<Assignment> assignments;
+    for (const auto &student : m_students) {
+        if (!student.isAssigned()) {
+            continue;
+        }
+        assignments.push_back({student.getStudentId(), student.getDormitoryId(),
+                               student.getBlockName(), student.getRoomNumber()});
+    }
+
+    for (auto &dormitory : m_dormitories) {
+        for (auto &block : dormitory.getBlocks()) {
+            for (auto &room : block.getRooms()) {
+                room.clearOccupants();
             }
         }
+    }
+
+    for (const auto &assignment : assignments) {
+        Student *student = findStudent(assignment.studentId);
+        if (!student) {
+            continue;
+        }
+
+        Dormitory *dormitory = findDormitory(assignment.dormitoryId);
+        Room *room = dormitory ? dormitory->findRoom(assignment.blockName, assignment.roomNumber)
+                               : nullptr;
+
+        if (!room || room->isFull()) {
+            student->clearAssignment();
+            continue;
+        }
+
+        room->addOccupant(assignment.studentId);
     }
 }

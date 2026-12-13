@@ -74,10 +74,22 @@ bool Time::isDinnerTime() const {
 }
 
 int Time::getWeekDay() const {
-    std::time_t t = std::time(nullptr);
-    std::tm* now = std::localtime(&t);
+    // Use the stored date, not "now", so a manually built Time is consistent.
+    std::tm value{};
+    value.tm_year = m_year - 1900;
+    value.tm_mon = m_month - 1;
+    value.tm_mday = m_day;
+    value.tm_hour = 12; // avoid DST issues around midnight
+    value.tm_isdst = -1;
+
+    std::time_t timestamp = std::mktime(&value);
+    if (timestamp == static_cast<std::time_t>(-1)) {
+        return 0;
+    }
+
+    std::tm *normalized = std::localtime(&timestamp);
     // tm_wday: 0 = Sunday ... 6 = Saturday. Convert to 0 = Monday ... 6 = Sunday.
-    return (now->tm_wday + 6) % 7;
+    return (normalized->tm_wday + 6) % 7;
 }
 
 // ── static factory ────────────────────────────────────────────────────────────

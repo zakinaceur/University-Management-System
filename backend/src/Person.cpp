@@ -1,6 +1,43 @@
 #include "Person.h"
 #include "timeutil.h"
 
+namespace
+{
+bool isLeapYear(int year)
+{
+    return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+}
+
+int daysInMonth(int month, int year)
+{
+    static const int days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (month == 2 && isLeapYear(year)) {
+        return 29;
+    }
+    return days[month - 1];
+}
+}
+
+bool BirthDate::isValid() const
+{
+    if (year < 1900 || month < 1 || month > 12 || day < 1) {
+        return false;
+    }
+    if (day > daysInMonth(month, year)) {
+        return false;
+    }
+
+    const Time now = Time::now();
+    if (year > now.getYear()) {
+        return false;
+    }
+    if (year == now.getYear()
+        && (month > now.getMonth() || (month == now.getMonth() && day > now.getDay()))) {
+        return false;
+    }
+    return true;
+}
+
 std::string BirthDate::toString() const
 {
     auto pad = [](int value) {
@@ -17,7 +54,7 @@ int BirthDate::age() const
         (now.getMonth() == month && now.getDay() < day)) {
         --result;
     }
-    return result;
+    return result < 0 ? 0 : result;
 }
 
 Person::Person()

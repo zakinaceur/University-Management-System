@@ -9,6 +9,8 @@ struct BirthDate {
     int month = 1;
     int year = 2000;
 
+    // Real calendar date, not in the future, and within a sane range.
+    bool isValid() const;
     std::string toString() const;
     int age() const;
 };

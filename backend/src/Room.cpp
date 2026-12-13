@@ -55,6 +55,7 @@ bool Room::hasOccupant(long long studentId) const
 
 bool Room::isEmpty() const { return m_occupantIds.empty(); }
 bool Room::isFull() const { return m_capacity > 0 && static_cast<int>(m_occupantIds.size()) >= m_capacity; }
+void Room::clearOccupants() { m_occupantIds.clear(); }
 
 int Room::getOccupiedBeds() const { return static_cast<int>(m_occupantIds.size()); }
 
@@ -104,9 +105,14 @@ void Room::fromJson(const nlohmann::json &data)
 
     if (data.contains("occupants") && data["occupants"].is_array()) {
         for (const auto &item : data["occupants"]) {
-            if (item.is_number_integer()) {
-                m_occupantIds.push_back(item.get<long long>());
+            if (!item.is_number_integer()) {
+                continue;
             }
+            const long long occupantId = item.get<long long>();
+            if (occupantId <= 0 || hasOccupant(occupantId)) {
+                continue;
+            }
+            m_occupantIds.push_back(occupantId);
         }
     }
 

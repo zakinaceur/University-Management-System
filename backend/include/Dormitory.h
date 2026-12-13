@@ -23,6 +23,7 @@ public:
     bool removeBlock(const std::string &blockName);
     Block *findBlock(const std::string &blockName);
     const Block *findBlock(const std::string &blockName) const;
+    std::vector<Block> &getBlocks();
     const std::vector<Block> &getBlocks() const;
 
     Restaurant &getRestaurant();

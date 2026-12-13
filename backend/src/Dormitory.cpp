@@ -74,6 +74,7 @@ const Block *Dormitory::findBlock(const std::string &blockName) const
 }
 
 const std::vector<Block> &Dormitory::getBlocks() const { return m_blocks; }
+std::vector<Block> &Dormitory::getBlocks() { return m_blocks; }
 
 Restaurant &Dormitory::getRestaurant() { return m_restaurant; }
 const Restaurant &Dormitory::getRestaurant() const { return m_restaurant; }
@@ -232,6 +233,9 @@ void Dormitory::fromJson(const nlohmann::json &data)
             }
             Block block;
             block.fromJson(blockData);
+            if (block.getName().empty() || findBlock(block.getName())) {
+                continue;
+            }
             m_blocks.push_back(block);
         }
     }

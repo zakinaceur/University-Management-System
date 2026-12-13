@@ -58,6 +58,7 @@ public:
 
 private:
     long long generateStudentId() const;
+    void rebuildAssignments();
 
     std::string m_name;
     std::vector<Student> m_students;
