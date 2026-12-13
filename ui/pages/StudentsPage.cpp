@@ -35,7 +35,8 @@ StudentsPage::StudentsPage(DataService &data, QWidget *parent)
 {
     m_search->setPlaceholderText(tr("Search by name or ID"));
     m_search->setClearButtonEnabled(true);
-    m_search->setFixedWidth(360);
+    m_search->setMinimumWidth(240);
+    m_search->setMaximumWidth(360);
     m_search->addAction(QIcon(icons::pixmap("search", theme::Ink400, 16)),
                         QLineEdit::LeadingPosition);
 
@@ -52,7 +53,7 @@ StudentsPage::StudentsPage(DataService &data, QWidget *parent)
     auto *filters = new QHBoxLayout(m_filters);
     filters->setContentsMargins(0, 0, 0, 0);
     filters->setSpacing(12);
-    filters->addWidget(m_search);
+    filters->addWidget(m_search, 1);
     filters->addWidget(m_dormitory);
     filters->addWidget(m_year);
     filters->addWidget(m_status);
@@ -171,7 +172,7 @@ void StudentsPage::rebuildTable()
         auto *names = new QVBoxLayout;
         names->setSpacing(0);
         names->addStretch();
-        names->addWidget(ui::label(qs(student.getFullName()), "medium"));
+        names->addWidget(ui::label(DataService::displayName(student), "medium"));
         names->addWidget(ui::label(qs(student.getEmail()), "small"));
         names->addStretch();
         whoLayout->addWidget(check);

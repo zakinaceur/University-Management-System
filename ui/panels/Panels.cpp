@@ -74,7 +74,7 @@ void StudentPanel::fill(QVBoxLayout *layout)
 
     auto *names = new QVBoxLayout;
     names->setSpacing(4);
-    names->addWidget(ui::label(qs(student->getFullName()), "h2"));
+    names->addWidget(ui::label(DataService::displayName(*student), "h2"));
     names->addWidget(ui::label(QString::number(m_id), "monoMuted"));
     names->addWidget(status == StudentStatus::Active ? ui::badge(tr("Active"), "success")
                      : status == StudentStatus::Pending ? ui::badge(tr("Pending"), "warning")
@@ -91,12 +91,13 @@ void StudentPanel::fill(QVBoxLayout *layout)
     info->setContentsMargins(0, 8, 0, 0);
     info->setSpacing(0);
     const BirthDate birth = student->getBirthDate();
-    info->addWidget(ui::detailRow(tr("Full name"), qs(student->getFullName())));
+    info->addWidget(ui::detailRow(tr("Full name"), DataService::displayName(*student)));
     info->addWidget(ui::detailRow(tr("Student ID"), QString::number(m_id), true));
     info->addWidget(ui::detailRow(tr("Date of birth"),
                                   QDate(birth.year, birth.month, birth.day).toString("dd/MM/yyyy")));
-    info->addWidget(ui::detailRow(tr("Gender"), qs(student->getGender())));
-    info->addWidget(ui::detailRow(tr("Nationality"), qs(student->getNationality())));
+    info->addWidget(ui::detailRow(tr("Gender"), ui::genderName(qs(student->getGender()))));
+    info->addWidget(ui::detailRow(tr("Nationality"),
+                                  ui::nationalityName(qs(student->getNationality()))));
     info->addWidget(ui::detailRow(tr("University"), qs(student->getUniversityName())));
     info->addWidget(ui::detailRow(tr("Academic year"),
                                   tr("%1 year").arg(ui::ordinal(student->getAcademicYear()))));
@@ -222,7 +223,7 @@ void RoomPanel::fill(QVBoxLayout *layout)
             const long long id = occupant->getStudentId();
             auto *names = new QVBoxLayout;
             names->setSpacing(0);
-            names->addWidget(ui::label(qs(occupant->getFullName()), "medium"));
+            names->addWidget(ui::label(DataService::displayName(*occupant), "medium"));
             names->addWidget(ui::label(QString::number(id), "monoMuted"));
             QToolButton *remove = ui::iconButton("x", theme::Danger, tr("Remove from room"), 16);
             connect(remove, &QToolButton::clicked, this, [this, id] { m_data.unassign(id); });

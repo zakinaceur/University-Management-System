@@ -135,7 +135,7 @@ AssignDialog::AssignDialog(DataService &data, int dormitoryId, const QString &bl
         for (const Student &student : data.university().getStudents()) {
             if (student.isAssigned() == assigned) {
                 m_student->addItem(QStringLiteral("%1 — %2")
-                                       .arg(QString::fromStdString(student.getFullName()))
+                                       .arg(DataService::displayName(student))
                                        .arg(student.getStudentId()),
                                    QVariant::fromValue<qlonglong>(student.getStudentId()));
             }
