@@ -13,7 +13,7 @@ Dormitory::Dormitory(int id, std::string name, std::string address)
     : m_id(id),
       m_name(std::move(name)),
       m_address(std::move(address)),
-      m_restaurant(name.empty() ? "Restaurant" : name + " Restaurant")
+      m_restaurant(m_name.empty() ? "Restaurant" : m_name + " Restaurant")
 {
 }
 
@@ -108,7 +108,7 @@ bool Dormitory::assignStudentToRoom(long long studentId, const std::string &bloc
         return true;
     }
 
-    if (target->isFull()) {
+    if (target->isFull() || target->isUnderMaintenance()) {
         return false;
     }
 
@@ -177,7 +177,11 @@ int Dormitory::getOccupiedBeds() const
 
 int Dormitory::getAvailableBeds() const
 {
-    return std::max(0, getTotalCapacity() - getOccupiedBeds());
+    int total = 0;
+    for (const auto &block : m_blocks) {
+        total += block.getAvailableBeds();
+    }
+    return total;
 }
 
 double Dormitory::getOccupancyRate() const

@@ -78,7 +78,11 @@ int Block::getOccupiedBeds() const
 
 int Block::getAvailableBeds() const
 {
-    return std::max(0, getTotalCapacity() - getOccupiedBeds());
+    int total = 0;
+    for (const auto &room : m_rooms) {
+        total += room.getAvailableBeds();
+    }
+    return total;
 }
 
 double Block::getOccupancyRate() const
