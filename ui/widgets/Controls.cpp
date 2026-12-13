@@ -3,6 +3,7 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLocale>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QStyle>
@@ -219,10 +220,37 @@ void clear(QLayout *layout)
 QString ordinal(int year)
 {
     switch (year) {
-    case 1: return QStringLiteral("1st");
-    case 2: return QStringLiteral("2nd");
-    case 3: return QStringLiteral("3rd");
-    default: return QStringLiteral("%1th").arg(year);
+    case 1: return QObject::tr("1st");
+    case 2: return QObject::tr("2nd");
+    case 3: return QObject::tr("3rd");
+    case 4: return QObject::tr("4th");
+    default: return QObject::tr("%1th").arg(year);
     }
+}
+
+QString mealName(int meal)
+{
+    return meal == 0 ? QObject::tr("Breakfast") : meal == 1 ? QObject::tr("Lunch")
+                                                            : QObject::tr("Dinner");
+}
+
+QString dayName(int day)
+{
+    QString name = QLocale().dayName(day + 1);
+    if (!name.isEmpty()) {
+        name[0] = name.at(0).toUpper(); // French writes days in lower case
+    }
+    return name;
+}
+
+QString genderName(const QString &stored)
+{
+    return stored == "Female" ? QObject::tr("Female")
+           : stored == "Male" ? QObject::tr("Male") : stored;
+}
+
+QString nationalityName(const QString &stored)
+{
+    return stored == "Algerian" ? QObject::tr("Algerian") : stored;
 }
 }

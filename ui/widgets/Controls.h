@@ -55,6 +55,11 @@ QWidget *detailRow(const QString &name, const QString &value, bool mono = false)
 void setFlag(QWidget *widget, const char *property, const QVariant &value);
 void clear(QLayout *layout);
 QString ordinal(int year); // 1st, 2nd, 3rd, 4th
+QString mealName(int meal); // 0 breakfast, 1 lunch, 2 dinner
+QString dayName(int day);   // 0 Monday
+// Stored values are English; these are what the screen shows.
+QString genderName(const QString &stored);
+QString nationalityName(const QString &stored);
 }
 
 #endif // CONTROLS_H
