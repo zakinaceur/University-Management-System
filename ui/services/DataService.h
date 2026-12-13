@@ -48,6 +48,9 @@ public:
     // Empty string on success, otherwise the message to show.
     QString login(const QString &email, const QString &password);
     QString userInitials() const;
+    // Creates a staff account and signs it in. Empty string on success.
+    QString signUp(const QString &fullName, const QString &email, const QString &password,
+                   const QString &confirmation);
 
     static StudentStatus status(const Student &student);
     static RoomState roomState(const Room &room);

@@ -91,6 +91,21 @@ QString DataService::login(const QString &email, const QString &password)
     return {};
 }
 
+QString DataService::signUp(const QString &fullName, const QString &email,
+                            const QString &password, const QString &confirmation)
+{
+    if (m_readOnly) {
+        return tr("The data file could not be read, so no account can be saved.");
+    }
+    if (password != confirmation) {
+        return tr("The two passwords do not match.");
+    }
+    if (m_accounts.addAccount(str(fullName.trimmed()), str(email.trimmed()), str(password)) < 0) {
+        return qs(AccountManager::lastError());
+    }
+    return login(email.trimmed(), password);
+}
+
 QString DataService::userInitials() const
 {
     const Account *account = m_accounts.findAccount(m_userId);
