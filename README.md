@@ -29,6 +29,20 @@ Also:
 * **No scrolling:** every page fits the screen, and long lists have page
   buttons. A meal holds up to 9 dishes.
 
+## Screenshots
+
+The data you see here is the sample data.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+| Login | Students |
+| --- | --- |
+| ![Login](docs/screenshots/login.png) | ![Students](docs/screenshots/students.png) |
+
+| Rooms | Restaurant |
+| --- | --- |
+| ![Rooms](docs/screenshots/rooms.png) | ![Restaurant](docs/screenshots/restaurant.png) |
+
 ## How to run it
 
 You need **Qt 6.5 or newer** (with the Svg module
