@@ -76,6 +76,14 @@ set_target_properties(UNIDORMS PROPERTIES
     WIN32_EXECUTABLE TRUE
 )
 
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 6.5 REQUIRED COMPONENTS Test)
+    qt_add_executable(tst_shell tests/tst_shell.cpp)
+    target_link_libraries(tst_shell PRIVATE unidorms_core Qt6::Test)
+    add_test(NAME shell COMMAND tst_shell)
+endif()
+
 include(GNUInstallDirs)
 install(TARGETS UNIDORMS
     BUNDLE DESTINATION .
