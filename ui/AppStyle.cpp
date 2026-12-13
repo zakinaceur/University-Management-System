@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QFontDatabase>
 #include <QPalette>
+#include <QRegularExpression>
 #include <QStyleFactory>
 #include <QStyleHints>
 
@@ -56,12 +57,31 @@ bool apply(QApplication &app)
     palette.setColor(QPalette::HighlightedText, theme::Ink900);
     app.setPalette(palette);
 
+    return applySheet(app) && ok;
+}
+
+bool applySheet(QApplication &app)
+{
     QFile sheet(QStringLiteral(":/theme.qss"));
-    if (sheet.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        app.setStyleSheet(QString::fromUtf8(sheet.readAll()));
-    } else {
-        ok = false;
+    if (!sheet.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return false;
     }
-    return ok;
+    QString style = QString::fromUtf8(sheet.readAll());
+    if (app.layoutDirection() == Qt::RightToLeft) {
+        // Borders and corners change sides; text alignment mirrors by itself.
+        static const QRegularExpression side(
+            QStringLiteral("(border(?:-top|-bottom)?)-(left|right)"));
+        QString mirrored;
+        qsizetype done = 0;
+        for (auto it = side.globalMatch(style); it.hasNext();) {
+            const QRegularExpressionMatch found = it.next();
+            mirrored += style.mid(done, found.capturedStart() - done) + found.captured(1)
+                        + (found.captured(2) == "left" ? "-right" : "-left");
+            done = found.capturedEnd();
+        }
+        style = mirrored + style.mid(done);
+    }
+    app.setStyleSheet(style);
+    return true;
 }
 }
