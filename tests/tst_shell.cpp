@@ -36,6 +36,16 @@ class AppTest : public QObject
 
     QString dataFile(const char *name) const { return m_folder.filePath(name); }
 
+    static QPushButton *linkNamed(const QWidget &parent, const QString &text)
+    {
+        for (auto *button : parent.findChildren<QPushButton *>("link")) {
+            if (button->text() == text) {
+                return button;
+            }
+        }
+        return nullptr;
+    }
+
     static StudentInput validStudent()
     {
         StudentInput input;
@@ -124,6 +134,36 @@ private slots:
         login.show(); // Enter only reaches a visible default button
         QTest::keyClick(password, Qt::Key_Return);
         QCOMPARE(login.result(), int(QDialog::Accepted));
+    }
+
+    void signingUpCreatesAnAccountThatCanSignIn()
+    {
+        DataService data(dataFile("signup.json"));
+        data.load();
+        LoginWindow login(data);
+        login.setAttribute(Qt::WA_DontShowOnScreen);
+        login.show();
+        linkNamed(login, "Create an account")->click();
+        login.findChild<QLineEdit *>("fullName")->setText("Lina Test");
+        login.findChild<QLineEdit *>("newEmail")->setText("lina.test@ensia.edu.dz");
+        login.findChild<QLineEdit *>("newPassword")->setText("Secret123");
+        auto *confirm = login.findChild<QLineEdit *>("confirmPassword");
+        confirm->setText("Secret124");
+        login.findChild<QPushButton *>("createAccount")->click();
+        QCOMPARE(login.result(), int(QDialog::Rejected));
+
+        confirm->setText("Secret123");
+        QTest::keyClick(confirm, Qt::Key_Return);
+        QCOMPARE(login.result(), int(QDialog::Accepted));
+        QCOMPARE(data.userInitials(), QString("LT"));
+
+        DataService again(dataFile("signup.json"));
+        again.load();
+        QCOMPARE(again.login("lina.test@ensia.edu.dz", "Secret123"), QString());
+        // Weak passwords and taken emails are refused.
+        QVERIFY(!again.signUp("Other Person", "other@ensia.edu.dz", "short", "short").isEmpty());
+        QVERIFY(!again.signUp("Other Person", "lina.test@ensia.edu.dz", "Secret123",
+                              "Secret123").isEmpty());
     }
 
     void studentsCanBeAddedEditedAndDeleted()
@@ -392,6 +432,8 @@ private slots:
         login.findChild<QLineEdit *>("password")->setText("wrong");
         login.signIn();
         shoot(login, "login-error");
+        linkNamed(login, "Create an account")->click();
+        shoot(login, "sign-up");
 
         MainWindow window(data);
         open(window, {1440, 1024});
