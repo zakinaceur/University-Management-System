@@ -5,9 +5,9 @@ written in C++17 and uses Qt Widgets for the interface. The goal is to keep
 track of students, employees, universities, dormitories, blocks, rooms and
 restaurants, including their menus.
 
-The project is still a work in progress. The backend model is complete — it can
-manage students, employees, dormitories, blocks, rooms and restaurant menus, and
-save/load everything as JSON. The Qt interface is the next step.
+The project is still a work in progress. The backend is complete — it can manage
+staff accounts, students, employees, dormitories, blocks, rooms and restaurant
+menus, and save/load everything as JSON. The Qt interface is the next step.
 
 ## What we use
 
@@ -27,6 +27,9 @@ UNIDORMS/
 │
 ├── backend/                # The C++ classes of the app
 │   ├── include/            # Headers
+│   │   ├── Account.h       # Staff account (every account is an administrator)
+│   │   ├── AccountManager.h# Sign-up, sign-in and password changes
+│   │   ├── Hash.h          # SHA-256 and salted password hashing
 │   │   ├── Person.h        # Base class for people
 │   │   ├── Student.h       # Student (inherits from Person)
 │   │   ├── Employee.h      # Employee (inherits from Person)
@@ -39,6 +42,9 @@ UNIDORMS/
 │   │   ├── DataManager.h   # Saving and loading (JSON)
 │   │   └── timeutil.h      # Date and time helper
 │   └── src/                # Implementation, one .cpp per header
+│       ├── Account.cpp
+│       ├── AccountManager.cpp
+│       ├── Hash.cpp
 │       ├── Person.cpp
 │       ├── Student.cpp
 │       ├── Employee.cpp
@@ -84,6 +90,9 @@ Person (abstract)
 ├── Student (final)
 └── Employee (final)
 
+AccountManager
+└── Account        (composition, one per staff member)
+
 University
 ├── Student        (composition)
 ├── Employee       (composition)
@@ -96,10 +105,22 @@ University
 
 Composition is used on purpose: a dormitory is not a university, and a room is
 not a block. `Room` stores the IDs of its occupants, so the layout stays small
-and easy to save.
+and easy to save. `AccountManager` is separate from `University`: staff accounts
+are credentials, while students and employees are records the staff manage.
 
 ### What each class does
 
+* **Account** is one member of staff. Every account is an administrator: it
+  holds an ID, a full name, an email and the salted password hash. It validates
+  emails, full names and passwords with static helpers (`isValidEmail()`,
+  `isValidFullName()`, `isValidPassword()`, `passwordProblems()`).
+* **AccountManager** owns the accounts. It signs staff up, signs them in
+  (`authenticate()`), changes passwords and seeds the default administrator. It
+  rejects duplicate emails (case-insensitive) and keeps the last error message
+  in `AccountManager::lastError()`.
+* **Hash** provides SHA-256 and the salted, iterated password hash used by
+  `Account`. It is small and dependency-free, not a replacement for a real
+  password library (see the security note below).
 * **Person** stores the basic information of a person (name, birth date, gender,
   nationality). `displayInfo()` is pure virtual, so `Student` and `Employee`
   must implement it.
@@ -123,11 +144,22 @@ and easy to save.
 
 ### Saved data
 
-`DataManager::save()` writes one JSON object:
+`DataManager::save()` writes one JSON object (file version 2):
 
 ```json
 {
-  "version": 1,
+  "version": 2,
+  "accounts": [
+    {
+      "id": 1,
+      "fullName": "Dormitory Administrator",
+      "email": "admin@unidorms.dz",
+      "salt": "…",
+      "passwordHash": "…",
+      "createdAt": "01/09/2026 08:00",
+      "lastLogin": "13/12/2026 09:41"
+    }
+  ],
   "university": {
     "name": "ENSIA",
     "students": [ ... ],
@@ -140,11 +172,53 @@ and easy to save.
 Each dormitory contains its blocks, its rooms and its restaurant menu, so one
 file holds the complete state of the application.
 
-## Accounts and roles
+`DataManager::load()` is defensive: it rejects files with an unknown future
+version, repairs duplicated entities, rebuilds room occupants from student
+assignments (never going over capacity) and clears assignments that point at
+missing dormitories, blocks or rooms. Files written by version 1 of the app
+(without `accounts`) still load, and the default administrator is created so the
+application is never locked out.
+
+## Accounts
 
 There is deliberately no account hierarchy: the people who use UNIDORMS are the
 dormitory staff, and they all have administrator rights. Students and employees
-are records managed by the staff, not users who sign in.
+are records managed by the staff, not users who sign in. There is no student
+portal.
+
+### Default administrator
+
+The first time the application starts (or when a data file has no accounts), it
+creates:
+
+| Email | Password |
+| --- | --- |
+| `admin@unidorms.dz` | `Admin@1234` |
+
+Sign in with these credentials and change the password from the account menu.
+
+### Sign-up rules
+
+New staff accounts are validated by `AccountManager::addAccount()`:
+
+* **Full name** — at least 3 characters; letters, spaces, `'`, `-` and `.` only.
+* **Email** — a strict address (`name@domain.tld`, one `@`, no spaces or
+  consecutive dots, a real top-level domain) and unique. It is stored in lower
+  case, so `Admin@Uni.DZ` and `admin@uni.dz` are the same account.
+* **Password** — 8 to 128 characters, with at least one upper-case letter, one
+  lower-case letter and one digit.
+* **Confirmation** — the sign-up screen asks for the password twice; the backend
+  receives one password, the match check belongs to the form.
+
+Every rejected input leaves a readable message in `AccountManager::lastError()`.
+
+### Security note
+
+Passwords are stored as a salted SHA-256 hash iterated 12,000 times, with a
+random 16-byte salt per account, and compared in constant time. This is
+reasonable for a university project, but it is **not production-grade
+cryptography**: a real product should use Argon2, scrypt or bcrypt from a
+maintained library, plus rate limiting and HTTPS.
 
 ## Building the project
 
@@ -175,17 +249,31 @@ The easier way is to open `CMakeLists.txt` in Qt Creator, pick a kit and press
 Run. If you run the `.exe` directly on Windows, make sure Qt's `bin` folder is
 in `PATH` or use the "Run" button in Qt Creator so the DLLs are found.
 
+**Important on Windows:** the compiler and the runtime must come from the same
+Qt toolchain. If an older MinGW sits earlier on `PATH`, Windows loads its
+`libstdc++-6.dll` / `libgcc_s_seh-1.dll` instead of Qt's, and the program
+crashes at start-up or inside the JSON writer with an assertion or access
+violation. Put `C:\Qt\Tools\mingw1310_64\bin` **first** on `PATH`, or copy the
+DLLs next to the executable with `windeployqt`. This is an environment problem,
+not a bug in the code.
+
 ## What works and what does not (yet)
 
-* The backend is complete and the project builds. It covers students, employees,
-  dormitories, blocks, rooms, restaurant menus, room assignment with capacity
-  checks, occupancy statistics and JSON save/load.
-* The backend was checked with a standalone test program (add students, assign
-  and move rooms, reject a full room, save, load and compare).
+* The backend is complete and the project builds. It covers staff accounts
+  (sign-up, sign-in, password change), students, employees, dormitories, blocks,
+  rooms, restaurant menus, room assignment with capacity checks, occupancy
+  statistics and JSON save/load.
+* The backend was checked with a standalone test program: account validation,
+  the default administrator, duplicate and case-insensitive emails, password
+  changes, student/employee/dormitory/room CRUD, moving students between rooms,
+  rejecting a full room, birth-date and email validation, save → load roundtrip,
+  legacy version-1 files and repair of a tampered file.
 * The application still opens an empty `MainWindow`: the Qt screens are not
-  built yet.
-* Next steps: build the sidebar and pages in `ui/`, connect them to
-  `University`, and add students, dormitories, rooms and restaurant screens.
+  built yet. The login and sign-up forms are the first screens to implement on
+  top of `AccountManager`.
+* Next steps: build the sidebar and pages in `ui/`, connect them to `University`
+  and `AccountManager`, and add the students, dormitories, rooms and restaurant
+  screens.
 
 ## Branches
 
