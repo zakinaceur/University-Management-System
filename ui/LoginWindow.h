@@ -23,12 +23,17 @@ public:
     void signIn();
     void signUp();
 
+    // exec() returns this when another language was picked.
+    static constexpr int ChangeLanguage = 2;
+    QString chosenLanguage() const { return m_language; }
+
 private:
     QWidget *signInForm();
     QWidget *signUpForm();
     void showSignUp(bool on);
 
     DataService &m_data;
+    QString m_language;
     QWidget *m_signInForm = nullptr;
     QWidget *m_signUpForm = nullptr;
     QPushButton *m_signInButton = nullptr;

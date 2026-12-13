@@ -24,6 +24,7 @@ public:
 
 signals:
     void searchSubmitted(const QString &text);
+    void languageChosen(const QString &code);
 
 private:
     QLabel *m_title;

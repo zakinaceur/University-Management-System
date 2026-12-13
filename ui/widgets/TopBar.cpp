@@ -1,5 +1,6 @@
 #include "widgets/TopBar.h"
 
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -7,6 +8,7 @@
 #include <QToolButton>
 
 #include "Icons.h"
+#include "Language.h"
 #include "Theme.h"
 
 namespace
@@ -73,6 +75,14 @@ TopBar::TopBar(QWidget *parent)
     connect(bell, &QToolButton::clicked, this, [this, bell] {
         m_notifications->popup(bell->mapToGlobal(QPoint(0, bell->height())));
     });
+    auto *language = new QComboBox;
+    language->setObjectName(QStringLiteral("language"));
+    language->setAccessibleName(tr("Language"));
+    language->setToolTip(tr("Language"));
+    lang::fill(language);
+    connect(language, &QComboBox::currentIndexChanged, this,
+            [this, language] { emit languageChosen(language->currentData().toString()); });
+    userLayout->addWidget(language);
     userLayout->addWidget(bell);
     userLayout->addWidget(m_avatar);
     userLayout->addWidget(chevron);

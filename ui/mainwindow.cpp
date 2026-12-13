@@ -67,6 +67,7 @@ MainWindow::MainWindow(DataService &data, QWidget *parent)
                 showPage(PageId::Rooms);
             });
     connect(m_topBar, &TopBar::searchSubmitted, this, &MainWindow::search);
+    connect(m_topBar, &TopBar::languageChosen, this, &MainWindow::languageChosen);
     connect(m_topBar->logoutAction(), &QAction::triggered, this, &MainWindow::logoutRequested);
     m_topBar->setUserInitials(data.userInitials());
     QMenu *bell = m_topBar->notificationMenu();
@@ -74,7 +75,7 @@ MainWindow::MainWindow(DataService &data, QWidget *parent)
         bell->clear();
         const auto &activities = m_data.university().getActivities();
         for (std::size_t i = 0; i < activities.size() && i < 5; ++i) {
-            bell->addAction(QString::fromStdString(activities[i].text));
+            bell->addAction(DataService::activityText(activities[i].text));
         }
         if (activities.empty()) {
             bell->addAction(tr("Nothing new"))->setEnabled(false);

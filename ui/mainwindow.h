@@ -36,6 +36,7 @@ public:
 
 signals:
     void logoutRequested();
+    void languageChosen(const QString &code);
 
 private:
     void addPage(Page *page);

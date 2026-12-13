@@ -2,6 +2,7 @@
 
 #include <QAction>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -13,6 +14,7 @@
 #include <QVBoxLayout>
 
 #include "Icons.h"
+#include "Language.h"
 #include "Theme.h"
 #include "services/DataService.h"
 #include "widgets/Controls.h"
@@ -39,21 +41,28 @@ protected:
         painter.drawEllipse(QRectF(width() - 227, height() - 286, 444, 444));
         painter.drawEllipse(QRectF(width() - 147, 58, 184, 184));
 
+        // Painted by hand, so mirrored by hand for Arabic.
+        const bool mirrored = isRightToLeft();
+        const Qt::Alignment start = (mirrored ? Qt::AlignRight : Qt::AlignLeft)
+                                    | Qt::AlignAbsolute;
+        const int logo = mirrored ? width() - 108 : 64;
+        painter.setLayoutDirection(layoutDirection());
         painter.setPen(Qt::NoPen);
         painter.setBrush(theme::Surface);
-        painter.drawRoundedRect(QRectF(64, 64, 44, 44), 8, 8);
-        painter.drawPixmap(76, 76, icons::pixmap("building", theme::Primary700, 20));
+        painter.drawRoundedRect(QRectF(logo, 64, 44, 44), 8, 8);
+        painter.drawPixmap(logo + 12, 76, icons::pixmap("building", theme::Primary700, 20));
 
         QFont text = font();
         text.setWeight(QFont::DemiBold);
         text.setPixelSize(24);
         painter.setFont(text);
         painter.setPen(theme::Surface);
-        painter.drawText(QRect(120, 64, width() - 120, 44), Qt::AlignVCenter, "UNIDORMS");
+        painter.drawText(QRect(mirrored ? logo - 212 : 120, 64, 200, 44),
+                         Qt::AlignVCenter | start, "UNIDORMS");
         text.setPixelSize(32);
         painter.setFont(text);
-        painter.drawText(QRect(64, 220, width() - 80, 100), Qt::AlignLeft,
-                         "Housing and meals,\nin one place.");
+        painter.drawText(QRect(64, 220, width() - 128, 200), start | Qt::TextWordWrap,
+                         QObject::tr("Housing and meals,\nin one place."));
 
         QSvgRenderer campus(QStringLiteral(":/campus.svg"));
         const double top = qMax(360.0, height() * 480.0 / 1024);
@@ -63,7 +72,8 @@ protected:
         text.setPixelSize(12);
         painter.setFont(text);
         painter.setPen(theme::Primary100);
-        painter.drawText(QPoint(64, height() - 52), "ENSIA · 2025–2026");
+        painter.drawText(QRect(64, height() - 68, width() - 128, 20), start,
+                         "ENSIA · 2025–2026");
     }
 };
 
@@ -115,7 +125,18 @@ LoginWindow::LoginWindow(DataService &data, QWidget *parent)
     m_signInForm = signInForm();
     m_signUpForm = signUpForm();
 
+    auto *language = new QComboBox;
+    language->setObjectName(QStringLiteral("language"));
+    language->setAccessibleName(tr("Language"));
+    lang::fill(language);
+    connect(language, &QComboBox::currentIndexChanged, this, [this, language] {
+        m_language = language->currentData().toString();
+        done(ChangeLanguage);
+    });
+
     auto *formSide = new QVBoxLayout;
+    formSide->setContentsMargins(16, 16, 16, 16);
+    formSide->addWidget(language, 0, Qt::AlignRight);
     formSide->addStretch();
     formSide->addWidget(m_signInForm, 0, Qt::AlignHCenter);
     formSide->addWidget(m_signUpForm, 0, Qt::AlignHCenter);
