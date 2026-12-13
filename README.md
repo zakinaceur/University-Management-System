@@ -1,328 +1,131 @@
 # UNIDORMS
 
-UNIDORMS is a small university project for managing student dormitories. It is
-written in C++17 and uses Qt Widgets for the interface. The goal is to keep
-track of students, employees, universities, dormitories, blocks, rooms and
-restaurants, including their menus.
+A desktop app to manage university dormitories and their restaurants. It is a
+second year OOP project, written in C++17 with Qt Widgets.
 
-Staff sign in, then manage students, rooms, dormitories and each dormitory's
-restaurant menu. Everything is saved to a JSON file as you go.
+**To try it, sign in with `admin@ensia.edu.dz` / `admin123`**, or create your own
+account from the login screen.
 
-**Sign in with `admin@ensia.edu.dz` / `admin123`.**
+## What you can do
 
-## The screens
+| Screen | What it does |
+| --- | --- |
+| Login | Sign in or create a staff account |
+| Dashboard | See the totals, how full each dormitory is and the latest changes |
+| Students | Search, add, edit and delete students |
+| Dormitories | Manage dormitories and their blocks |
+| Rooms | Put students in rooms, remove them, close a room for repairs |
+| Restaurant | Edit and publish the menu of each dormitory |
 
-* **Login** — email and password, "Remember me" (keeps the email only), and
-  "Create an account" for new staff.
-* **Dashboard** — totals, occupancy per dormitory, room status, recent activity
-  and quick actions.
-* **Students** — search, filters, pages of ten, add, edit, delete, and a details
-  panel with the student's room.
-* **Dormitories** — one card per dormitory; inside, its overview, blocks, rooms
-  and restaurant.
-* **Rooms** — grid or table, filters, assign and remove students, close a room
-  for maintenance.
-* **Restaurant** — today's meals, the week's menu, publishing, statistics.
+The first time you start the app, it creates sample data for you to play with.
 
-On the first start the app fills itself with sample data (4 dormitories, about a
-thousand students, a week of menus). The meal statistics are sample numbers: the
-app does not count meals.
+## How to run it
 
-## What we use
+You need **Qt 6.5 or newer** (with the Svg module), which comes with a compiler
+and CMake.
 
-- C++17
-- Qt 6.5 or newer (Widgets and Svg modules; Qt Test for the tests)
-- CMake 3.21 or newer, with Ninja
-- [nlohmann/json](https://github.com/nlohmann/json) for saving and loading data
-  (the single header is in `libs/json.hpp`)
+1. Open **Qt Creator**.
+2. Open the file `CMakeLists.txt`.
+3. Choose a kit (for example *Desktop Qt MinGW 64-bit*).
+4. Press **Run**.
 
-## Project structure
+If you start the `.exe` yourself on Windows and it crashes or says a DLL is
+missing, run it from Qt Creator instead. It is usually the wrong DLL being
+loaded, not a bug in the code.
+
+## Folders
 
 ```
 UNIDORMS/
-├── CMakeLists.txt          # Build file and list of sources
-├── README.md               # This file
-├── .gitignore              # Build output, IDE files and generated sources
-│
-├── backend/                # The C++ classes of the app
-│   ├── include/            # Headers
-│   │   ├── Account.h       # Staff account (every account is an administrator)
-│   │   ├── AccountManager.h# Sign-up, sign-in and password changes
-│   │   ├── Hash.h          # SHA-256 and salted password hashing
-│   │   ├── Person.h        # Base class for people
-│   │   ├── Student.h       # Student (inherits from Person)
-│   │   ├── Employee.h      # Employee (inherits from Person)
-│   │   ├── University.h    # University: students, employees, dormitories
-│   │   ├── Dormitory.h     # Dormitory with blocks and one restaurant
-│   │   ├── Block.h         # Block inside a dormitory
-│   │   ├── Room.h          # Room inside a block
-│   │   ├── Restaurant.h    # Restaurant inside a dormitory
-│   │   ├── RestaurantMenu.h
-│   │   ├── DataManager.h   # Saving and loading (JSON)
-│   │   └── timeutil.h      # Date and time helper
-│   └── src/                # Implementation, one .cpp per header
-│       ├── Account.cpp
-│       ├── AccountManager.cpp
-│       ├── Hash.cpp
-│       ├── Person.cpp
-│       ├── Student.cpp
-│       ├── Employee.cpp
-│       ├── University.cpp
-│       ├── Dormitory.cpp
-│       ├── Block.cpp
-│       ├── Room.cpp
-│       ├── Restaurant.cpp
-│       ├── RestaurantMenu.cpp
-│       ├── DataManager.cpp
-│       └── timeutil.cpp
-│
-├── ui/                     # Qt user interface
-│   ├── main.cpp            # Loads the data, signs in, opens the window
-│   ├── LoginWindow.h/.cpp  # Sign-in screen
-│   ├── mainwindow.h/.cpp   # App shell: sidebar, top bar and pages
-│   ├── AppStyle.h/.cpp     # Loads the fonts and the theme
-│   ├── Icons.h/.cpp        # Tinted SVG icons
-│   ├── Theme.h             # Colours and sizes for code
-│   ├── services/           # DataService (all changes go through it), sample data
-│   ├── widgets/            # Reusable controls
-│   ├── pages/              # One class per screen
-│   ├── panels/             # Student and room details, on the right
-│   └── dialogs/            # Forms and confirmations
-│
-├── resources/              # theme.qss, fonts and icons (built into the app)
-├── tests/                  # Qt Test programs
-│
-└── libs/
-    └── json.hpp            # nlohmann/json single header
+├── backend/        The classes of the app, in plain C++ (no Qt)
+│   ├── include/    Header files (.h)
+│   └── src/        Source files (.cpp)
+├── ui/             The windows you see, made with Qt
+│   ├── pages/      One class for each screen
+│   ├── dialogs/    Pop-up forms and confirmations
+│   ├── panels/     Details shown on the right side
+│   ├── widgets/    Small parts used in many places
+│   └── services/   DataService and the sample data
+├── resources/      Style sheet, fonts and icons
+├── tests/          Automatic tests
+└── libs/           json.hpp, used to save the data
 ```
 
-Some files are generated by the build or by Qt Creator (`build/`, `ui_*.h`,
-`moc_*.cpp`, object files, `.autosave` copies). They are ignored by Git and are
-not part of the repository.
-
-## How the code is organised
-
-The code is split into two parts:
-
-* **`backend/`** — the C++ classes of the application. It does not use Qt, so it
-  can be tested or reused on its own. Headers go in `backend/include/` and the
-  implementation in `backend/src/`.
-* **`ui/`** — the Qt part. `main.cpp` starts the program and `MainWindow` holds
-  the sidebar, the top bar and the pages. Screens never change the data
-  themselves: they ask `DataService`, which checks the change, saves the file
-  and tells the window to redraw. Layouts are built in code and styled by
-  `resources/theme.qss`.
-
-Both `backend/include/` and `ui/` are added as include folders in CMake, so
-headers can be included by name, for example `#include "Student.h"`.
-
-### Class hierarchy
+## The main classes
 
 ```
 Person (abstract)
-├── Student (final)
-└── Employee (final)
-
-AccountManager
-└── Account        (composition, one per staff member)
+├── Student
+└── Employee
 
 University
-├── Student        (composition)
-├── Employee       (composition)
-└── Dormitory      (composition)
-    ├── Block      (composition)
-    │   └── Room   (composition)
-    └── Restaurant (composition)
-        └── RestaurantMenu
+├── Students
+├── Employees
+└── Dormitories
+    ├── Blocks
+    │   └── Rooms
+    └── Restaurant
+        └── Menu
+
+AccountManager
+└── Accounts        (the staff who can sign in)
 ```
 
-Composition is used on purpose: a dormitory is not a university, and a room is
-not a block. `Room` stores the IDs of its occupants, so the layout stays small
-and easy to save. `AccountManager` is separate from `University`: staff accounts
-are credentials, while students and employees are records the staff manage.
+The OOP ideas we used:
 
-### What each class does
+* **Inheritance:** `Student` and `Employee` are both a `Person`.
+* **Polymorphism:** `Person` has a pure virtual function, `displayInfo()`, and
+  each child class writes its own version.
+* **Encapsulation:** data is private. For example, a `Room` will not accept more
+  students than it has beds.
+* **Composition:** a dormitory *has* blocks, and a block *has* rooms.
 
-* **Account** is one member of staff. Every account is an administrator: it
-  holds an ID, a full name, an email and the salted password hash. It validates
-  emails, full names and passwords with static helpers (`isValidEmail()`,
-  `isValidFullName()`, `isValidPassword()`, `passwordProblems()`).
-* **AccountManager** owns the accounts. It signs staff up, signs them in
-  (`authenticate()`), changes passwords and seeds the default administrator. It
-  rejects duplicate emails (case-insensitive) and keeps the last error message
-  in `AccountManager::lastError()`.
-* **Hash** provides SHA-256 and the salted, iterated password hash used by
-  `Account`. It is small and dependency-free, not a replacement for a real
-  password library (see the security note below).
-* **Person** stores the basic information of a person (name, birth date, gender,
-  nationality). `displayInfo()` is pure virtual, so `Student` and `Employee`
-  must implement it.
-* **Student** adds the student ID, university, academic year, year joined,
-  email, and the current assignment (dormitory, block, room).
-* **Employee** adds an employee ID, the dormitory they work in and their job.
-* **University** owns the students, employees and dormitories. It creates
-  students with a generated ID (`year * 100000 + sequence`, for example
-  `202600001`), assigns them to rooms, and computes occupancy statistics. It can
-  also be written to and read from JSON.
-* **Dormitory** owns its blocks and one `Restaurant`. It adds and removes blocks,
-  finds rooms, assigns students to rooms (never over capacity) and removes them.
-* **Block / Room** handle rooms and their occupants. A room has a capacity, and
-  refuses to go over it.
-* **Restaurant** owns a `RestaurantMenu` and tracks how many meals were served
-  today. `RestaurantMenu` stores a 7-day menu (Monday first) with breakfast,
-  lunch and dinner service times.
-* **DataManager** saves and loads the whole `University` as JSON. The default
-  file is `unidorms_data.json`; the last error message is available from
-  `DataManager::lastError()`.
+## How a change works
 
-### Saved data
+Let's say you add a student:
 
-`DataManager::save()` writes one JSON object (file version 2):
+1. The form (in `ui/`) sends what you typed to `DataService`.
+2. `DataService` checks it, for example that the email is valid.
+3. The `backend` classes make the change.
+4. `DataService` saves the file and the screen updates.
 
-```json
-{
-  "version": 2,
-  "accounts": [
-    {
-      "id": 1,
-      "fullName": "Dormitory Administrator",
-      "email": "admin@ensia.edu.dz",
-      "salt": "…",
-      "passwordHash": "…",
-      "createdAt": "01/09/2026 08:00",
-      "lastLogin": "13/12/2026 09:41"
-    }
-  ],
-  "university": {
-    "name": "ENSIA",
-    "students": [ ... ],
-    "employees": [ ... ],
-    "dormitories": [ ... ]
-  }
-}
+The screens never change the data directly. This keeps all the checks in one
+place.
+
+## Saved data
+
+Everything is saved in one JSON file. On Windows it is here:
+
+```
+%APPDATA%\ENSIA\UNIDORMS\unidorms_data.json
 ```
 
-Each dormitory contains its blocks, its rooms and its restaurant menu, so one
-file holds the complete state of the application.
+Delete this file to start again with fresh sample data.
 
-The app keeps this file in the system's application data folder (on Windows,
-`%APPDATA%\ENSIA\UNIDORMS\unidorms_data.json`). Delete it to start again from the
-sample data. If the file cannot be read, the app says so and leaves it untouched.
+Passwords are not saved as plain text, only as a salted hash. This is fine for a
+school project, but a real product should use a stronger method.
 
-`DataManager::load()` is defensive: it rejects files with an unknown future
-version, repairs duplicated entities, rebuilds room occupants from student
-assignments (never going over capacity) and clears assignments that point at
-missing dormitories, blocks or rooms. Files written by version 1 of the app
-(without `accounts`) still load, and the default administrator is created so the
-application is never locked out.
+## Rules for new accounts
 
-## Accounts
+* The full name has at least 3 characters.
+* The email is complete (like `name@ensia.edu.dz`) and not already used.
+* The password has at least 8 characters, with a capital letter, a small letter
+  and a digit.
 
-There is deliberately no account hierarchy: the people who use UNIDORMS are the
-dormitory staff, and they all have administrator rights. Students and employees
-are records managed by the staff, not users who sign in. There is no student
-portal.
+The demo account is the only exception to the password rule.
 
-### Default administrator
+## Not done yet
 
-The first time the application starts (or when a data file has no accounts), it
-creates:
+* Changing your password from the app.
+* A screen for employees.
+* Limiting who can create an account (now anyone who opens the app can).
+* The meal statistics are example numbers. The app does not count meals.
 
-| Email | Password |
-| --- | --- |
-| `admin@ensia.edu.dz` | `admin123` |
+## Working on the project
 
-This is a demo account, shown on the login screen. Its password is shorter than
-the rules below allow, and there is no screen to change it yet.
+We use three branches: `main` (the stable version), `backend` (classes and data)
+and `ui` (screens). Work on your branch, then merge into `main` when it works.
 
-### Sign-up rules
-
-New staff accounts are validated by `AccountManager::addAccount()`:
-
-* **Full name** — at least 3 characters; letters, spaces, `'`, `-` and `.` only.
-* **Email** — a strict address (`name@domain.tld`, one `@`, no spaces or
-  consecutive dots, a real top-level domain) and unique. It is stored in lower
-  case, so `Admin@Uni.DZ` and `admin@uni.dz` are the same account.
-* **Password** — 8 to 128 characters, with at least one upper-case letter, one
-  lower-case letter and one digit.
-* **Confirmation** — the sign-up screen asks for the password twice; the backend
-  receives one password, the match check belongs to the form.
-
-Every rejected input leaves a readable message in `AccountManager::lastError()`.
-
-### Security note
-
-Passwords are stored as a salted SHA-256 hash iterated 12,000 times, with a
-random 16-byte salt per account, and compared in constant time. This is
-reasonable for a university project, but it is **not production-grade
-cryptography**: a real product should use Argon2, scrypt or bcrypt from a
-maintained library, plus rate limiting and HTTPS.
-
-## Building the project
-
-You need:
-
-* CMake 3.21 or newer
-* A C++17 compiler
-* Qt 6.5 or newer with the Widgets and Svg modules (and Qt Test for the tests)
-
-From a terminal:
-
-```bash
-cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/gcc_64
-cmake --build build
-./build/UNIDORMS
-```
-
-On Windows, with Qt installed in the default location, it is usually:
-
-```powershell
-cmake -S . -B build -G Ninja `
-  -DCMAKE_PREFIX_PATH=C:/Qt/6.10.2/mingw_64 `
-  -DCMAKE_CXX_COMPILER=C:/Qt/Tools/mingw1310_64/bin/g++.exe
-cmake --build build
-```
-
-To run the tests (with Qt's `bin` folder on `PATH`):
-
-```bash
-ctest --test-dir build --output-on-failure
-```
-
-The easier way is to open `CMakeLists.txt` in Qt Creator, pick a kit and press
-Run. If you run the `.exe` directly on Windows, make sure Qt's `bin` folder is
-in `PATH` or use the "Run" button in Qt Creator so the DLLs are found.
-
-**Important on Windows:** the compiler and the runtime must come from the same
-Qt toolchain. If an older MinGW sits earlier on `PATH`, Windows loads its
-`libstdc++-6.dll` / `libgcc_s_seh-1.dll` instead of Qt's, and the program
-crashes at start-up or inside the JSON writer with an assertion or access
-violation. Put `C:\Qt\Tools\mingw1310_64\bin` **first** on `PATH`, or copy the
-DLLs next to the executable with `windeployqt`. This is an environment problem,
-not a bug in the code.
-
-## Not there yet
-
-* No screen to change a password (the backend can do it).
-* Sign-up is open: anyone who can run the app can create a staff account.
-* No screen for employees.
-* The interface is in English and in a light theme only.
-
-## Branches
-
-* `main` — the stable version, where everything is merged.
-* `backend` — work on the classes and the data logic.
-* `ui` — work on the Qt screens and forms.
-
-The `backend` and `ui` branches start from `main` and both contain the whole
-project, so the application always builds. Work on the branch that matches what
-you are changing, and merge back into `main` when that part is done. For a small
-task you can also create a short feature branch from `backend` or `ui`.
-
-## Small rules we follow
-
-* C++17, class names in `PascalCase`.
-* Header in `backend/include/`, implementation in `backend/src/`, Qt files in
-  `ui/`.
-* Keep Qt out of `backend/`.
-* When you add a file, add it to `CMakeLists.txt` as well.
+* Class names look like `ThisOne`.
+* Do not use Qt inside `backend/`.
+* When you add a file, add it to `CMakeLists.txt` too.
