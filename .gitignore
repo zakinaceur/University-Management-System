@@ -45,5 +45,9 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Local notes (assignment brief, not part of the repo)
+# Local notes, design prompts and guides (not part of the repo)
 PROJECT_SPEC.md
+FIGMA_PROMPT.md
+UNIDORMS_QT_GUIDE.md
+*_PROMPT.md
+*_GUIDE.md
