@@ -1,10 +1,9 @@
 # UNIDORMS
 
-A desktop app to manage university dormitories and their restaurants. It is a
-second year OOP project, written in C++17 with Qt Widgets.
+A desktop app to manage university dormitories and their restaurants. It is an OOP project, written in C++17 with Qt Widgets.
 
 **To try it, sign in with `admin@ensia.edu.dz` / `admin123`**, or create your own
-account from the login screen.
+account from the login screen. the demo account comes with a ready dataset for testing
 
 ## What you can do
 
@@ -21,7 +20,7 @@ The first time you start the app, it creates sample data for you to play with.
 
 Also:
 
-* The app speaks **English, French and Arabic**. Pick one from the list at the
+* The app contains three languages **English, French and Arabic**. Pick one from the list at the
   top of the login screen or the main window.
 * **Family names are written in capitals** (Yasmine BENALI), so they are easy to
   spot.
