@@ -7,6 +7,7 @@
 RoomsPage::RoomsPage(DataService &data, QWidget *parent)
     : Page(data, tr("Rooms"), parent)
 {
+    fillHeight();
 }
 
 void RoomsPage::showBlock(int dormitoryId, const QString &block)
@@ -22,7 +23,7 @@ void RoomsPage::refresh()
     auto *view = new RoomsView(m_data, m_filter, false);
     connect(view, &RoomsView::roomRequested, this, &Page::roomRequested);
     connect(view, &RoomsView::filterChanged, this, [this] { updateHeading(); });
-    body()->addWidget(view);
+    body()->addWidget(view, 1);
     updateHeading();
 }
 

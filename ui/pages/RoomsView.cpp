@@ -14,11 +14,13 @@
 #include "widgets/Avatar.h"
 #include "widgets/CardTable.h"
 #include "widgets/Controls.h"
+#include "widgets/FitBox.h"
 #include "widgets/Overlay.h"
 
 namespace
 {
-constexpr int Step = 9;
+constexpr int CardHeight = 154;
+constexpr int TableRow = 48;
 QString qs(const std::string &text) { return QString::fromStdString(text); }
 
 struct Entry {
@@ -104,13 +106,13 @@ void RoomsView::build(bool fixedDormitory)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(16);
     layout->addLayout(filters);
-    layout->addLayout(m_rooms);
+    layout->addLayout(m_rooms, 1);
 
     auto changed = [this, block, floor, state] {
         m_filter.block = block->currentData().toString();
         m_filter.floor = floor->currentData().toInt();
         m_filter.state = state->currentData().toInt();
-        m_filter.limit = Step;
+        m_filter.page = 0;
         emit filterChanged();
         rebuildRooms();
     };
@@ -130,7 +132,7 @@ void RoomsView::build(bool fixedDormitory)
         block->blockSignals(false);
         m_filter.block.clear();
         m_filter.floor = floor->currentData().toInt();
-        m_filter.limit = Step;
+        m_filter.page = 0;
         emit filterChanged();
         rebuildRooms();
     });
@@ -138,6 +140,7 @@ void RoomsView::build(bool fixedDormitory)
         m_filter.table = asTable;
         ui::setFlag(grid, "variant", asTable ? "secondary" : "primary");
         ui::setFlag(table, "variant", asTable ? "primary" : "secondary");
+        m_filter.page = 0;
         rebuildRooms();
     };
     connect(grid, &QPushButton::clicked, this, [view] { view(false); });
@@ -146,9 +149,24 @@ void RoomsView::build(bool fixedDormitory)
     rebuildRooms();
 }
 
+// Rows of a table and cards of a grid need different boxes.
 void RoomsView::rebuildRooms()
 {
     ui::clear(m_rooms);
+    const auto build = [this](int perPage) { return rooms(perPage); };
+    constexpr int PagerHeight = 48;
+    m_fit = m_filter.table
+                ? new FitBox(TableRow, 0, 44 + 2 + PagerHeight, 1, build)
+                : new FitBox(CardHeight, theme::CardGap, PagerHeight, 3, build);
+    m_rooms->addWidget(m_fit);
+}
+
+QWidget *RoomsView::rooms(int perPage)
+{
+    auto *content = new QWidget;
+    auto *list = new QVBoxLayout(content);
+    list->setContentsMargins(0, 0, 0, 0);
+    list->setSpacing(12);
     const Dormitory *dormitory = m_data.dormitory(m_filter.dormitoryId);
     QList<Entry> matches;
     if (dormitory) {
@@ -167,19 +185,22 @@ void RoomsView::rebuildRooms()
         }
     }
     if (matches.isEmpty()) {
-        m_rooms->addWidget(ui::emptyState("door", tr("No rooms here"),
-                                          tr("Change the filters or add a block.")));
-        return;
+        list->addWidget(ui::emptyState("door", tr("No rooms here"),
+                                       tr("Change the filters or add a block.")));
+        return content;
     }
 
-    const int shown = qMin(m_filter.limit, int(matches.size()));
+    const int pages = int((matches.size() + perPage - 1) / perPage);
+    m_filter.page = qBound(0, m_filter.page, pages - 1);
+    const int first = m_filter.page * perPage;
+    const int last = qMin(first + perPage, int(matches.size()));
     const int dormitoryId = dormitory->getId();
 
     if (m_filter.table) {
         auto *table = new CardTable({3, 2, 2, 2, 2},
                                     QStringList{tr("Room"), tr("Block"), tr("Floor"),
                                                 tr("Beds"), tr("Status")});
-        for (int i = 0; i < shown; ++i) {
+        for (int i = first; i < last; ++i) {
             const Room &room = *matches.at(i).room;
             const QString block = qs(matches.at(i).block->getName());
             const QString number = qs(room.getNumber());
@@ -187,20 +208,20 @@ void RoomsView::rebuildRooms()
                 {ui::label(number, "mono"), ui::label(block),
                  ui::label(QString::number(room.getFloor())),
                  ui::label(tr("%1 / %2").arg(room.getOccupiedBeds()).arg(room.getCapacity())),
-                 stateBadge(DataService::roomState(room))});
+                 stateBadge(DataService::roomState(room))}, TableRow);
             row->setProperty("hoverable", true);
             connect(row, &ClickableFrame::clicked, this, [this, dormitoryId, block, number] {
                 emit roomRequested(dormitoryId, block, number);
             });
         }
-        m_rooms->addWidget(table);
+        list->addWidget(table);
     } else {
         auto *grid = new QGridLayout;
         grid->setSpacing(theme::CardGap);
         for (int column = 0; column < 3; ++column) {
             grid->setColumnStretch(column, 1);
         }
-        for (int i = 0; i < shown; ++i) {
+        for (int i = first; i < last; ++i) {
             const Room &room = *matches.at(i).room;
             const QString block = qs(matches.at(i).block->getName());
             const QString number = qs(room.getNumber());
@@ -212,7 +233,7 @@ void RoomsView::rebuildRooms()
             card->setProperty("full", state == RoomState::Full);
             card->setProperty("muted", state == RoomState::Maintenance);
             card->setProperty("selected", m_filter.selected == key);
-            card->setMinimumHeight(154);
+            card->setFixedHeight(CardHeight);
 
             auto *top = new QHBoxLayout;
             top->addWidget(ui::label(tr("Room %1").arg(number), "h3"));
@@ -262,21 +283,21 @@ void RoomsView::rebuildRooms()
             connect(card, &ClickableFrame::clicked, this,
                     [this, dormitoryId, block, number, key] {
                         m_filter.selected = key;
-                        rebuildRooms();
+                        m_fit->rebuild();
                         emit roomRequested(dormitoryId, block, number);
                     });
-            grid->addWidget(card, i / 3, i % 3);
+            grid->addWidget(card, (i - first) / 3, (i - first) % 3);
         }
-        m_rooms->addLayout(grid);
+        list->addLayout(grid);
     }
 
-    if (shown < matches.size()) {
-        QPushButton *more = ui::button(tr("Load more"), "secondary");
-        connect(more, &QPushButton::clicked, this, [this] {
-            m_filter.limit += Step;
-            rebuildRooms();
-        });
-        m_rooms->addSpacing(16);
-        m_rooms->addWidget(more, 0, Qt::AlignHCenter);
+    if (pages > 1) {
+        list->addWidget(ui::pager(m_filter.page, pages,
+                                  [this](int target) {
+                                      m_filter.page = target;
+                                      m_fit->rebuild();
+                                  }),
+                        0, Qt::AlignHCenter);
     }
+    return content;
 }

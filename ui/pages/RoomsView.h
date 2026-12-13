@@ -4,6 +4,7 @@
 #include <QWidget>
 
 class DataService;
+class FitBox;
 class QVBoxLayout;
 
 // What the user has picked in a rooms view. Owned by the page so it survives
@@ -14,11 +15,11 @@ struct RoomFilter {
     int floor = 0;
     int state = -1;
     bool table = false;
-    int limit = 9;
+    int page = 0;
     QString selected; // "block/number" of the last opened room
 };
 
-// Filters, grid or table, and Load more (frame D7).
+// Filters, then a page of rooms as a grid or a table (frame D7).
 class RoomsView : public QWidget
 {
     Q_OBJECT
@@ -34,10 +35,12 @@ signals:
 private:
     void build(bool fixedDormitory);
     void rebuildRooms();
+    QWidget *rooms(int perPage);
 
     DataService &m_data;
     RoomFilter &m_filter;
     QVBoxLayout *m_rooms;
+    FitBox *m_fit = nullptr;
 };
 
 #endif // ROOMSVIEW_H
