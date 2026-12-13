@@ -6,6 +6,8 @@
 class QAction;
 class QLabel;
 class QLineEdit;
+class QMenu;
+class QToolButton;
 
 class TopBar : public QFrame
 {
@@ -16,17 +18,18 @@ public:
 
     void setTitle(const QString &title);
     void setUserInitials(const QString &initials);
-
-    // Stays disabled until there is a login screen to return to.
     QAction *logoutAction() const;
+    // The bell's drop-down; filled by the window before it opens.
+    QMenu *notificationMenu() const;
 
 signals:
-    void searchChanged(const QString &text);
+    void searchSubmitted(const QString &text);
 
 private:
     QLabel *m_title;
     QLineEdit *m_search;
-    class QToolButton *m_avatar;
+    QToolButton *m_avatar;
+    QMenu *m_notifications;
     QAction *m_logout;
 };
 

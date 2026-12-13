@@ -14,18 +14,58 @@ set(UI_FILES
         ui/AppStyle.h
         ui/Icons.cpp
         ui/Icons.h
-        ui/PageId.h
-        ui/Theme.h
+        ui/LoginWindow.cpp
+        ui/LoginWindow.h
         ui/mainwindow.cpp
         ui/mainwindow.h
+        ui/dialogs/Dialogs.cpp
+        ui/dialogs/Dialogs.h
+        ui/dialogs/StudentDialog.cpp
+        ui/dialogs/StudentDialog.h
+        ui/pages/DashboardPage.cpp
+        ui/pages/DashboardPage.h
+        ui/pages/DormitoriesPage.cpp
+        ui/pages/DormitoriesPage.h
+        ui/pages/DormitoryForms.cpp
+        ui/pages/DormitoryForms.h
+        ui/pages/MealCard.cpp
+        ui/pages/MealCard.h
         ui/pages/Page.cpp
         ui/pages/Page.h
-        ui/pages/PlaceholderPage.cpp
-        ui/pages/PlaceholderPage.h
+        ui/pages/RestaurantPage.cpp
+        ui/pages/RestaurantPage.h
+        ui/pages/RoomsPage.cpp
+        ui/pages/RoomsPage.h
+        ui/pages/RoomsView.cpp
+        ui/pages/RoomsView.h
+        ui/pages/StudentsPage.cpp
+        ui/pages/StudentsPage.h
+        ui/panels/Panels.cpp
+        ui/panels/Panels.h
+        ui/services/DataService.cpp
+        ui/services/DataService.h
+        ui/services/SeedData.cpp
+        ui/services/SeedData.h
+        ui/widgets/Avatar.cpp
+        ui/widgets/Avatar.h
+        ui/widgets/CardTable.cpp
+        ui/widgets/CardTable.h
+        ui/widgets/Charts.cpp
+        ui/widgets/Charts.h
+        ui/widgets/Controls.cpp
+        ui/widgets/Controls.h
+        ui/widgets/Overlay.cpp
+        ui/widgets/Overlay.h
         ui/widgets/Sidebar.cpp
         ui/widgets/Sidebar.h
+        ui/widgets/Toast.cpp
+        ui/widgets/Toast.h
+        ui/widgets/ToggleSwitch.cpp
+        ui/widgets/ToggleSwitch.h
         ui/widgets/TopBar.cpp
         ui/widgets/TopBar.h
+        ui/PageId.h
+        ui/Theme.h
         resources/resources.qrc
 )
 

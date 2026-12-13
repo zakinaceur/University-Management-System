@@ -32,6 +32,7 @@ TopBar::TopBar(QWidget *parent)
     , m_title(new QLabel)
     , m_search(new QLineEdit)
     , m_avatar(new QToolButton)
+    , m_notifications(new QMenu(this))
 {
     setObjectName(QStringLiteral("topBar"));
     setFixedHeight(theme::TopBarHeight);
@@ -44,11 +45,12 @@ TopBar::TopBar(QWidget *parent)
     m_search->setPlaceholderText(tr("Search students, rooms…"));
     m_search->addAction(QIcon(icons::pixmap(QStringLiteral("search"), theme::Ink400, 18)),
                         QLineEdit::LeadingPosition);
-    connect(m_search, &QLineEdit::textChanged, this, &TopBar::searchChanged);
+    connect(m_search, &QLineEdit::returnPressed, this,
+            [this] { emit searchSubmitted(m_search->text().trimmed()); });
+    m_search->setToolTip(tr("Press Enter to search"));
 
     auto *menu = new QMenu(this);
     m_logout = menu->addAction(tr("Log out"));
-    m_logout->setEnabled(false);
 
     m_avatar->setObjectName(QStringLiteral("avatar"));
     m_avatar->setFixedSize(36, 36);
@@ -67,7 +69,11 @@ TopBar::TopBar(QWidget *parent)
     userLayout->setContentsMargins(0, 0, 0, 0);
     userLayout->setSpacing(12);
     userLayout->addStretch();
-    userLayout->addWidget(iconButton(QStringLiteral("bell"), 24, tr("Notifications")));
+    auto *bell = iconButton(QStringLiteral("bell"), 24, tr("Notifications"));
+    connect(bell, &QToolButton::clicked, this, [this, bell] {
+        m_notifications->popup(bell->mapToGlobal(QPoint(0, bell->height())));
+    });
+    userLayout->addWidget(bell);
     userLayout->addWidget(m_avatar);
     userLayout->addWidget(chevron);
 
@@ -94,4 +100,9 @@ void TopBar::setUserInitials(const QString &initials)
 QAction *TopBar::logoutAction() const
 {
     return m_logout;
+}
+
+QMenu *TopBar::notificationMenu() const
+{
+    return m_notifications;
 }
