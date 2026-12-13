@@ -5,9 +5,27 @@ written in C++17 and uses Qt Widgets for the interface. The goal is to keep
 track of students, employees, universities, dormitories, blocks, rooms and
 restaurants, including their menus.
 
-The project is still a work in progress. The backend is complete — it can manage
-staff accounts, students, employees, dormitories, blocks, rooms and restaurant
-menus, and save/load everything as JSON. The Qt interface is the next step.
+Staff sign in, then manage students, rooms, dormitories and each dormitory's
+restaurant menu. Everything is saved to a JSON file as you go.
+
+**Sign in with `admin@ensia.edu.dz` / `admin123`.**
+
+## The screens
+
+* **Login** — email and password, "Remember me" (keeps the email only).
+* **Dashboard** — totals, occupancy per dormitory, room status, recent activity
+  and quick actions.
+* **Students** — search, filters, pages of ten, add, edit, delete, and a details
+  panel with the student's room.
+* **Dormitories** — one card per dormitory; inside, its overview, blocks, rooms
+  and restaurant.
+* **Rooms** — grid or table, filters, assign and remove students, close a room
+  for maintenance.
+* **Restaurant** — today's meals, the week's menu, publishing, statistics.
+
+On the first start the app fills itself with sample data (4 dormitories, about a
+thousand students, a week of menus). The meal statistics are sample numbers: the
+app does not count meals.
 
 ## What we use
 
@@ -58,13 +76,17 @@ UNIDORMS/
 │       └── timeutil.cpp
 │
 ├── ui/                     # Qt user interface
-│   ├── main.cpp            # Starts the application
+│   ├── main.cpp            # Loads the data, signs in, opens the window
+│   ├── LoginWindow.h/.cpp  # Sign-in screen
 │   ├── mainwindow.h/.cpp   # App shell: sidebar, top bar and pages
 │   ├── AppStyle.h/.cpp     # Loads the fonts and the theme
 │   ├── Icons.h/.cpp        # Tinted SVG icons
 │   ├── Theme.h             # Colours and sizes for code
-│   ├── widgets/            # Reusable controls (Sidebar, TopBar)
-│   └── pages/              # One class per screen
+│   ├── services/           # DataService (all changes go through it), sample data
+│   ├── widgets/            # Reusable controls
+│   ├── pages/              # One class per screen
+│   ├── panels/             # Student and room details, on the right
+│   └── dialogs/            # Forms and confirmations
 │
 ├── resources/              # theme.qss, fonts and icons (built into the app)
 ├── tests/                  # Qt Test programs
@@ -85,8 +107,10 @@ The code is split into two parts:
   can be tested or reused on its own. Headers go in `backend/include/` and the
   implementation in `backend/src/`.
 * **`ui/`** — the Qt part. `main.cpp` starts the program and `MainWindow` holds
-  the sidebar, the top bar and the pages. Layouts are built in code and styled
-  by `resources/theme.qss`.
+  the sidebar, the top bar and the pages. Screens never change the data
+  themselves: they ask `DataService`, which checks the change, saves the file
+  and tells the window to redraw. Layouts are built in code and styled by
+  `resources/theme.qss`.
 
 Both `backend/include/` and `ui/` are added as include folders in CMake, so
 headers can be included by name, for example `#include "Student.h"`.
@@ -161,7 +185,7 @@ are credentials, while students and employees are records the staff manage.
     {
       "id": 1,
       "fullName": "Dormitory Administrator",
-      "email": "admin@unidorms.dz",
+      "email": "admin@ensia.edu.dz",
       "salt": "…",
       "passwordHash": "…",
       "createdAt": "01/09/2026 08:00",
@@ -179,6 +203,10 @@ are credentials, while students and employees are records the staff manage.
 
 Each dormitory contains its blocks, its rooms and its restaurant menu, so one
 file holds the complete state of the application.
+
+The app keeps this file in the system's application data folder (on Windows,
+`%APPDATA%\ENSIA\UNIDORMS\unidorms_data.json`). Delete it to start again from the
+sample data. If the file cannot be read, the app says so and leaves it untouched.
 
 `DataManager::load()` is defensive: it rejects files with an unknown future
 version, repairs duplicated entities, rebuilds room occupants from student
@@ -201,9 +229,10 @@ creates:
 
 | Email | Password |
 | --- | --- |
-| `admin@unidorms.dz` | `Admin@1234` |
+| `admin@ensia.edu.dz` | `admin123` |
 
-Sign in with these credentials and change the password from the account menu.
+This is a demo account, shown on the login screen. Its password is shorter than
+the rules below allow, and there is no screen to change it yet.
 
 ### Sign-up rules
 
@@ -271,22 +300,11 @@ violation. Put `C:\Qt\Tools\mingw1310_64\bin` **first** on `PATH`, or copy the
 DLLs next to the executable with `windeployqt`. This is an environment problem,
 not a bug in the code.
 
-## What works and what does not (yet)
+## Not there yet
 
-* The backend is complete and the project builds. It covers staff accounts
-  (sign-up, sign-in, password change), students, employees, dormitories, blocks,
-  rooms, restaurant menus, room assignment with capacity checks, occupancy
-  statistics and JSON save/load.
-* The backend was checked with a standalone test program: account validation,
-  the default administrator, duplicate and case-insensitive emails, password
-  changes, student/employee/dormitory/room CRUD, moving students between rooms,
-  rejecting a full room, birth-date and email validation, save → load roundtrip,
-  legacy version-1 files and repair of a tampered file.
-* The application opens the shell: sidebar, top bar and five placeholder pages.
-  There is no login screen yet.
-* Next steps: the reusable widgets, then the login, students, dormitories,
-  rooms, restaurant and dashboard screens on top of `University` and
-  `AccountManager`.
+* No screen to add staff accounts or change a password (the backend can do both).
+* No screen for employees.
+* The interface is in English and in a light theme only.
 
 ## Branches
 
