@@ -1,0 +1,448 @@
+#include "services/DataService.h"
+
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QSaveFile>
+#include <QStandardPaths>
+
+#include <algorithm>
+
+#include "DataManager.h"
+#include "services/SeedData.h"
+
+namespace
+{
+std::string str(const QString &text) { return text.toStdString(); }
+QString qs(const std::string &text) { return QString::fromStdString(text); }
+}
+
+DataService::DataService(const QString &filePath, QObject *parent)
+    : QObject(parent)
+    , m_path(filePath)
+    , m_university("ENSIA")
+{
+}
+
+QString DataService::defaultFilePath()
+{
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    return QDir(folder).filePath(QStringLiteral("unidorms_data.json"));
+}
+
+DataService::LoadResult DataService::load()
+{
+    QFile file(m_path);
+    if (!file.exists()) {
+        m_accounts.ensureDefaultAdmin();
+        seed::fill(m_university, QDate::currentDate());
+        save();
+        return LoadResult::Created;
+    }
+    if (file.open(QIODevice::ReadOnly)
+        && DataManager::deserialize(file.readAll().toStdString(), m_university, m_accounts)) {
+        return LoadResult::Loaded;
+    }
+    // Keep the unreadable file exactly as it is, and never write over it.
+    m_readOnly = true;
+    m_university = University("ENSIA");
+    m_accounts = AccountManager();
+    m_accounts.ensureDefaultAdmin();
+    return LoadResult::Corrupt;
+}
+
+bool DataService::save()
+{
+    if (!m_readOnly) {
+        QDir().mkpath(QFileInfo(m_path).absolutePath());
+        QSaveFile file(m_path);
+        if (file.open(QIODevice::WriteOnly)) {
+            file.write(QByteArray::fromStdString(
+                DataManager::serialize(m_university, m_accounts)));
+            if (file.commit()) {
+                return true;
+            }
+        }
+    }
+    emit notify(tr("Could not save the data file."), true);
+    return false;
+}
+
+void DataService::commit(const QString &activity)
+{
+    if (!activity.isEmpty()) {
+        m_university.addActivity(str(activity), QDateTime::currentSecsSinceEpoch());
+    }
+    save();
+    emit dataChanged();
+}
+
+QString DataService::login(const QString &email, const QString &password)
+{
+    const Account *account = m_accounts.authenticate(str(email), str(password));
+    if (!account) {
+        return tr("Incorrect email or password. Please try again.");
+    }
+    m_userId = account->getId();
+    if (!m_readOnly) {
+        save();
+    }
+    return {};
+}
+
+QString DataService::userInitials() const
+{
+    const Account *account = m_accounts.findAccount(m_userId);
+    if (!account || account->getEmail() == AccountManager::defaultAdminEmail()) {
+        return QStringLiteral("AD");
+    }
+    return qs(account->getInitials());
+}
+
+StudentStatus DataService::status(const Student &student)
+{
+    if (!student.isAssigned()) {
+        return StudentStatus::Unassigned;
+    }
+    const QDate checkIn = QDate::fromString(qs(student.getCheckInDate()), "dd/MM/yyyy");
+    return checkIn > QDate::currentDate() ? StudentStatus::Pending : StudentStatus::Active;
+}
+
+RoomState DataService::roomState(const Room &room)
+{
+    if (room.isUnderMaintenance()) {
+        return RoomState::Maintenance;
+    }
+    if (room.isFull()) {
+        return RoomState::Full;
+    }
+    return room.getAvailableBeds() == 1 ? RoomState::AlmostFull : RoomState::Available;
+}
+
+QString DataService::roomStateName(RoomState state)
+{
+    switch (state) {
+    case RoomState::Available:   return tr("Available");
+    case RoomState::AlmostFull:  return tr("Almost full");
+    case RoomState::Full:        return tr("Full");
+    case RoomState::Maintenance: return tr("Maintenance");
+    }
+    return {};
+}
+
+const Student *DataService::student(long long id) const
+{
+    return m_university.findStudent(id);
+}
+
+const Dormitory *DataService::dormitory(int id) const
+{
+    return m_university.findDormitory(id);
+}
+
+const Room *DataService::room(int dormitoryId, const QString &block, const QString &number) const
+{
+    const Dormitory *found = dormitory(dormitoryId);
+    return found ? found->findRoom(str(block), str(number)) : nullptr;
+}
+
+QString DataService::dormitoryName(int id) const
+{
+    const Dormitory *found = dormitory(id);
+    return found ? qs(found->getName()) : QString();
+}
+
+const Student *DataService::occupantOfBed(const Room &room, int bed) const
+{
+    for (const long long id : room.getOccupantIds()) {
+        const Student *occupant = student(id);
+        if (occupant && occupant->getBed() == bed) {
+            return occupant;
+        }
+    }
+    return nullptr;
+}
+
+BirthDate DataService::toBirthDate(const QString &text)
+{
+    const QDate date = QDate::fromString(text, "dd/MM/yyyy");
+    return BirthDate{date.day(), date.month(), date.year()};
+}
+
+QHash<QString, QString> DataService::validate(const StudentInput &input, long long existingId) const
+{
+    QHash<QString, QString> errors;
+    if (input.firstName.trimmed().isEmpty()) {
+        errors.insert("firstName", tr("Enter the first name."));
+    }
+    if (input.familyName.trimmed().isEmpty()) {
+        errors.insert("familyName", tr("Enter the family name."));
+    }
+    if (!QDate::fromString(input.birthDate, "dd/MM/yyyy").isValid()) {
+        errors.insert("birthDate", tr("This date does not exist."));
+    } else if (!toBirthDate(input.birthDate).isValid()) {
+        errors.insert("birthDate", tr("Enter a date of birth in the past."));
+    }
+    if (!Account::isValidEmail(str(input.email))) {
+        errors.insert("email", tr("Enter a complete email address."));
+    }
+    if (input.dormitoryId >= 0) {
+        const Room *target = room(input.dormitoryId, input.block, input.room);
+        if (!target) {
+            errors.insert("room", tr("Select a room."));
+        } else if (!target->hasOccupant(existingId)) {
+            if (target->isUnderMaintenance()) {
+                errors.insert("room", tr("Room %1 is under maintenance.").arg(input.room));
+            } else if (target->isFull()) {
+                errors.insert("room", tr("Room %1 is full (%2 of %2 beds).")
+                                          .arg(input.room).arg(target->getCapacity()));
+            }
+        }
+    }
+    return errors;
+}
+
+long long DataService::addStudent(const StudentInput &input)
+{
+    if (!validate(input).isEmpty()) {
+        return -1;
+    }
+    const long long id = m_university.addStudent(
+        str(input.firstName.trimmed()), str(input.familyName.trimmed()),
+        toBirthDate(input.birthDate), str(input.gender), str(input.nationality.trimmed()),
+        input.academicYear, str(input.email.trimmed()));
+    if (id < 0) {
+        return -1;
+    }
+    m_university.findStudent(id)->setUniversityName(str(input.university));
+    if (input.dormitoryId >= 0) {
+        m_university.assignStudentToRoom(id, input.dormitoryId, str(input.block), str(input.room));
+    }
+    commit(tr("%1 was added as a student")
+               .arg(qs(m_university.findStudent(id)->getFullName())));
+    return id;
+}
+
+bool DataService::updateStudent(long long id, const StudentInput &input)
+{
+    Student *target = m_university.findStudent(id);
+    if (!target || !validate(input, id).isEmpty()) {
+        return false;
+    }
+    target->setFirstName(str(input.firstName.trimmed()));
+    target->setFamilyName(str(input.familyName.trimmed()));
+    target->setBirthDate(toBirthDate(input.birthDate));
+    target->setGender(str(input.gender));
+    target->setNationality(str(input.nationality.trimmed()));
+    target->setUniversityName(str(input.university));
+    target->setAcademicYear(input.academicYear);
+    target->setEmail(str(input.email.trimmed()));
+    if (input.dormitoryId >= 0) {
+        m_university.assignStudentToRoom(id, input.dormitoryId, str(input.block), str(input.room));
+    } else {
+        m_university.removeStudentFromRoom(id);
+    }
+    commit(tr("%1 was updated").arg(qs(target->getFullName())));
+    return true;
+}
+
+bool DataService::deleteStudent(long long id)
+{
+    const Student *target = student(id);
+    if (!target) {
+        return false;
+    }
+    const QString name = qs(target->getFullName());
+    m_university.removeStudent(id);
+    commit(tr("%1 was deleted").arg(name));
+    return true;
+}
+
+QString DataService::assign(long long studentId, int dormitoryId, const QString &block,
+                            const QString &number)
+{
+    const Student *who = student(studentId);
+    const Room *target = room(dormitoryId, block, number);
+    if (!who || !target) {
+        return tr("Select a student and a room.");
+    }
+    if (target->isUnderMaintenance()) {
+        return tr("Room %1 is under maintenance.").arg(number);
+    }
+    if (!m_university.assignStudentToRoom(studentId, dormitoryId, str(block), str(number))) {
+        return tr("Room %1 is full (%2 of %2 beds).").arg(number).arg(target->getCapacity());
+    }
+    commit(tr("%1 was assigned to Room %2").arg(qs(who->getFullName()), number));
+    return {};
+}
+
+bool DataService::unassign(long long studentId)
+{
+    const Student *who = student(studentId);
+    if (!who || !who->isAssigned()) {
+        return false;
+    }
+    const QString name = qs(who->getFullName());
+    const QString number = qs(who->getRoomNumber());
+    m_university.removeStudentFromRoom(studentId);
+    commit(tr("%1 was removed from Room %2").arg(name, number));
+    return true;
+}
+
+QString DataService::addDormitory(const QString &name, const QString &address)
+{
+    if (name.trimmed().isEmpty()) {
+        return tr("Enter the dormitory name.");
+    }
+    int id = 1;
+    for (const auto &existing : m_university.getDormitories()) {
+        id = std::max(id, existing.getId() + 1);
+    }
+    Dormitory created(id, str(name.trimmed()), str(address.trimmed()));
+    if (!m_university.addDormitory(created)) {
+        return tr("A dormitory with this name already exists.");
+    }
+    commit(tr("%1 was added").arg(name.trimmed()));
+    return {};
+}
+
+QString DataService::editDormitory(int id, const QString &name, const QString &address)
+{
+    Dormitory *target = m_university.findDormitory(id);
+    if (!target || name.trimmed().isEmpty()) {
+        return tr("Enter the dormitory name.");
+    }
+    for (const auto &other : m_university.getDormitories()) {
+        if (other.getId() != id && qs(other.getName()) == name.trimmed()) {
+            return tr("A dormitory with this name already exists.");
+        }
+    }
+    target->setName(str(name.trimmed()));
+    target->setAddress(str(address.trimmed()));
+    commit(tr("%1 was updated").arg(name.trimmed()));
+    return {};
+}
+
+QString DataService::deleteDormitory(int id)
+{
+    const Dormitory *target = dormitory(id);
+    if (!target) {
+        return tr("Dormitory not found.");
+    }
+    if (target->getOccupiedBeds() > 0) {
+        return tr("Move the students out before deleting this dormitory.");
+    }
+    const QString name = qs(target->getName());
+    m_university.removeDormitory(id);
+    commit(tr("%1 was deleted").arg(name));
+    return {};
+}
+
+QString DataService::addBlock(int dormitoryId, const QString &name, int floors,
+                              int roomsPerFloor, int beds)
+{
+    Dormitory *target = m_university.findDormitory(dormitoryId);
+    if (!target || name.trimmed().isEmpty()) {
+        return tr("Enter the block name.");
+    }
+    if (floors < 1 || roomsPerFloor < 1 || beds < 1) {
+        return tr("Floors, rooms and beds must be at least 1.");
+    }
+    Block block(str(name.trimmed()));
+    for (int floor = 1; floor <= floors; ++floor) {
+        for (int index = 1; index <= roomsPerFloor; ++index) {
+            block.addRoom(Room(std::to_string(floor * 100 + index), floor, beds));
+        }
+    }
+    if (!target->addBlock(block)) {
+        return tr("This dormitory already has a block with that name.");
+    }
+    commit(tr("Block %1 was added to %2").arg(name.trimmed(), qs(target->getName())));
+    return {};
+}
+
+QString DataService::renameBlock(int dormitoryId, const QString &oldName, const QString &newName)
+{
+    if (newName.trimmed() == oldName) {
+        return {};
+    }
+    if (!m_university.renameBlock(dormitoryId, str(oldName), str(newName.trimmed()))) {
+        return tr("Choose a name no other block uses.");
+    }
+    commit(tr("Block %1 was renamed to %2").arg(oldName, newName.trimmed()));
+    return {};
+}
+
+QString DataService::deleteBlock(int dormitoryId, const QString &name)
+{
+    Dormitory *target = m_university.findDormitory(dormitoryId);
+    const Block *block = target ? target->findBlock(str(name)) : nullptr;
+    if (!block) {
+        return tr("Block not found.");
+    }
+    if (block->getOccupiedBeds() > 0) {
+        return tr("Move the students out before deleting this block.");
+    }
+    target->removeBlock(str(name));
+    commit(tr("Block %1 was deleted").arg(name));
+    return {};
+}
+
+QString DataService::setMaintenance(int dormitoryId, const QString &block,
+                                    const QString &number, bool on)
+{
+    Dormitory *target = m_university.findDormitory(dormitoryId);
+    Room *found = target ? target->findRoom(str(block), str(number)) : nullptr;
+    if (!found) {
+        return tr("Room not found.");
+    }
+    if (!found->setUnderMaintenance(on)) {
+        return tr("Move the students out before closing this room.");
+    }
+    commit((on ? tr("Room %1 marked as under maintenance") : tr("Room %1 reopened")).arg(number));
+    return {};
+}
+
+void DataService::setMeal(int dormitoryId, int day, MealType type, const Meal &meal)
+{
+    Dormitory *target = m_university.findDormitory(dormitoryId);
+    if (!target) {
+        return;
+    }
+    Restaurant &restaurant = target->getRestaurant();
+    const Meal &current = restaurant.getMenu().getMeal(day, type);
+    if (current.items == meal.items && current.startTime == meal.startTime
+        && current.endTime == meal.endTime && current.note == meal.note) {
+        return;
+    }
+    restaurant.getMenu().setMeal(day, type, meal);
+    restaurant.setPublished(false); // an edited menu has to be published again
+    commit(tr("Menu for %1 updated").arg(qs(target->getName())));
+}
+
+void DataService::setPublished(int dormitoryId, bool published)
+{
+    Dormitory *target = m_university.findDormitory(dormitoryId);
+    if (!target || target->getRestaurant().isPublished() == published) {
+        return;
+    }
+    target->getRestaurant().setPublished(published);
+    const QString name = qs(target->getName());
+    commit(published ? tr("Menu published for %1").arg(name)
+                     : tr("Menu unpublished for %1").arg(name));
+    emit notify(published ? tr("Menu published for %1.").arg(name)
+                          : tr("Menu unpublished for %1.").arg(name), false);
+}
+
+void DataService::copyLastWeek(int dormitoryId)
+{
+    Dormitory *target = m_university.findDormitory(dormitoryId);
+    if (!target) {
+        return;
+    }
+    Restaurant &restaurant = target->getRestaurant();
+    restaurant.getMenu() = restaurant.getPreviousMenu();
+    restaurant.setPublished(false);
+    commit(tr("Menu for %1 copied from last week").arg(qs(target->getName())));
+}
