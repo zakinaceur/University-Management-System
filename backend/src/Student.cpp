@@ -111,7 +111,14 @@ void Student::clearAssignment()
     m_dormitoryId = -1;
     m_blockName.clear();
     m_roomNumber.clear();
+    m_bed = 0;
+    m_checkInDate.clear();
 }
+
+int Student::getBed() const { return m_bed; }
+void Student::setBed(int bed) { m_bed = bed; }
+std::string Student::getCheckInDate() const { return m_checkInDate; }
+void Student::setCheckInDate(const std::string &date) { m_checkInDate = date; }
 
 std::string Student::getRole() const { return "Student"; }
 
@@ -138,6 +145,8 @@ nlohmann::json Student::toJson() const
     data["dormitoryId"] = m_dormitoryId;
     data["blockName"] = m_blockName;
     data["roomNumber"] = m_roomNumber;
+    data["bed"] = m_bed;
+    data["checkInDate"] = m_checkInDate;
     return data;
 }
 
@@ -152,4 +161,6 @@ void Student::fromJson(const nlohmann::json &data)
     m_dormitoryId = data.value("dormitoryId", -1);
     m_blockName = data.value("blockName", "");
     m_roomNumber = data.value("roomNumber", "");
+    m_bed = data.value("bed", 0);
+    m_checkInDate = data.value("checkInDate", "");
 }

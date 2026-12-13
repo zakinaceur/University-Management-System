@@ -38,6 +38,12 @@ public:
     void setAssignment(int dormitoryId, const std::string &blockName,
                        const std::string &roomNumber);
     void clearAssignment();
+    // Bed number inside the room (from 1), 0 when unassigned.
+    int getBed() const;
+    void setBed(int bed);
+    // Written as DD/MM/YYYY, empty when unassigned.
+    std::string getCheckInDate() const;
+    void setCheckInDate(const std::string &date);
 
     std::string getRole() const override;
     void displayInfo() const override;
@@ -54,6 +60,8 @@ private:
     int m_dormitoryId;
     std::string m_blockName;
     std::string m_roomNumber;
+    int m_bed = 0;
+    std::string m_checkInDate;
 };
 
 #endif // STUDENT_H
