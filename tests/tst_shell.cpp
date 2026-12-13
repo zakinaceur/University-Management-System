@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPointer>
+#include <QScopeGuard>
 #include <QTimer>
 #include <QPushButton>
 #include <QScrollArea>
@@ -17,6 +18,7 @@
 
 #include "AppStyle.h"
 #include "Icons.h"
+#include "Language.h"
 #include "LoginWindow.h"
 #include "Theme.h"
 #include "dialogs/Dialogs.h"
@@ -26,6 +28,7 @@
 #include "pages/RestaurantPage.h"
 #include "pages/StudentsPage.h"
 #include "services/DataService.h"
+#include "widgets/DateField.h"
 #include "widgets/Overlay.h"
 
 class AppTest : public QObject
@@ -336,7 +339,8 @@ private slots:
             const int count = window.findChildren<QComboBox *>().size();
             for (int i = 0; i < count; ++i) {
                 const auto boxes = window.findChildren<QComboBox *>();
-                if (i >= boxes.size() || !boxes.at(i)->isVisible()) {
+                if (i >= boxes.size() || !boxes.at(i)->isVisible()
+                    || boxes.at(i)->objectName() == "language") {
                     continue;
                 }
                 const QPointer<QComboBox> box = boxes.at(i);
@@ -401,6 +405,92 @@ private slots:
                  std::string("Vegetarian option"));
         QVERIFY(!data.dormitory(1)->getRestaurant().isPublished());
         QCOMPARE(page->findChild<QLineEdit *>("mealNote"), note); // not rebuilt under the user
+    }
+
+    void familyNamesAreCapitals()
+    {
+        DataService data(dataFile("capitals.json"));
+        data.load();
+        const long long id = data.addStudent(validStudent());
+        QCOMPARE(data.student(id)->getFamilyName(), std::string("TEST"));
+        QCOMPARE(DataService::displayName(*data.student(id)), QString("Lina TEST"));
+        QCOMPARE(DataService::displayName(*data.student(202600001)), QString("Yasmine BENALI"));
+
+        StudentDialog dialog(data, 0);
+        auto *family = dialog.findChild<QLineEdit *>("familyName");
+        QTest::keyClicks(family, "haddad");
+        QCOMPARE(family->text(), QString("HADDAD"));
+    }
+
+    void birthDateCanBeTypedOrLeftEmpty()
+    {
+        DateField field;
+        QVERIFY(field.isEmpty());
+        QCOMPARE(field.text(), QString());
+        field.setAttribute(Qt::WA_DontShowOnScreen);
+        field.show();
+        field.setFocus();
+        QTest::keyClicks(&field, "14032007");
+        QCOMPARE(field.text(), QString("14/03/2007"));
+    }
+
+    void everyLanguageLoadsAndFits_data()
+    {
+        QTest::addColumn<QString>("code");
+        QTest::addColumn<QString>("students");
+        QTest::newRow("french") << "fr" << QString::fromUtf8("Étudiants");
+        QTest::newRow("arabic") << "ar" << QString::fromUtf8("الطلبة");
+    }
+
+    void everyLanguageLoadsAndFits()
+    {
+        QFETCH(QString, code);
+        QFETCH(QString, students);
+        lang::apply(*qApp, code);
+        auto back = qScopeGuard([] { lang::apply(*qApp, "en"); });
+        QCOMPARE(qApp->layoutDirection(), code == "ar" ? Qt::RightToLeft : Qt::LeftToRight);
+
+        DataService data(dataFile(qPrintable(code + ".json")));
+        data.load();
+        MainWindow window(data);
+        window.setAttribute(Qt::WA_DontShowOnScreen);
+        window.resize(1280, 800);
+        window.show();
+        const auto buttons = window.findChildren<QPushButton *>("navItem");
+        QCOMPARE(buttons.at(1)->text(), students);
+        QVERIFY(window.minimumSizeHint().width() <= 1280);
+        const auto *stack = window.findChild<QStackedWidget *>();
+        const QString folder = qEnvironmentVariable("UNIDORMS_SHOTS");
+        auto shoot = [&folder, &code](QWidget &widget, const QString &name) {
+            for (int i = 0; i < 4; ++i) {
+                QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+                QCoreApplication::processEvents();
+            }
+            if (!folder.isEmpty()) {
+                widget.grab().save(QStringLiteral("%1/%2-%3.png").arg(folder, code, name));
+            }
+        };
+        for (int i = 0; i < buttons.size(); ++i) {
+            buttons.at(i)->click();
+            shoot(window, QString::number(i));
+            const auto *scroll = qobject_cast<QScrollArea *>(stack->currentWidget());
+            QVERIFY2(scroll->horizontalScrollBar()->maximum() == 0,
+                     qPrintable(buttons.at(i)->text()));
+        }
+        window.showPage(PageId::Students);
+        window.openStudent(202600001);
+        shoot(window, "drawer");
+
+        StudentDialog add(data, 0);
+        add.setAttribute(Qt::WA_DontShowOnScreen);
+        add.show();
+        shoot(add, "add");
+
+        LoginWindow login(data);
+        login.setAttribute(Qt::WA_DontShowOnScreen);
+        login.show();
+        login.resize(1280, 800);
+        shoot(login, "login");
     }
 
     // Set UNIDORMS_SHOTS to a folder to get pictures of every screen.
