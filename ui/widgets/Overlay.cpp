@@ -36,7 +36,8 @@ void Overlay::setPanel(QWidget *content)
 void Overlay::placePanel()
 {
     if (m_panel) {
-        m_panel->setGeometry(width() - theme::PanelWidth, 0, theme::PanelWidth, height());
+        const int x = isRightToLeft() ? 0 : width() - theme::PanelWidth;
+        m_panel->setGeometry(x, 0, theme::PanelWidth, height());
     }
 }
 

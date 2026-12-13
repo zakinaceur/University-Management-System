@@ -70,7 +70,7 @@ void ToastStack::reposition()
     }
     m_layout->activate();
     const int tall = m_layout->sizeHint().height();
-    setGeometry(parentWidget()->width() - Width - Margin,
+    setGeometry(isRightToLeft() ? Margin : parentWidget()->width() - Width - Margin,
                 parentWidget()->height() - tall - Margin, Width, tall);
     raise();
 }

@@ -25,5 +25,5 @@ void ToggleSwitch::paintEvent(QPaintEvent *)
     painter.setBrush(isChecked() ? theme::Primary700 : theme::Ink400);
     painter.drawRoundedRect(rect(), 10, 10);
     painter.setBrush(theme::Surface);
-    painter.drawEllipse(isChecked() ? 18 : 2, 2, 16, 16);
+    painter.drawEllipse(isChecked() != isRightToLeft() ? 18 : 2, 2, 16, 16);
 }
