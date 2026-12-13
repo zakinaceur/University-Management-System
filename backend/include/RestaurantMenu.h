@@ -17,6 +17,7 @@ struct Meal {
     std::string startTime;
     std::string endTime;
     std::vector<std::string> items;
+    std::string note;
 
     bool isEmpty() const;
 };

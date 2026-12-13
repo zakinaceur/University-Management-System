@@ -14,9 +14,9 @@ RestaurantMenu::RestaurantMenu()
 void RestaurantMenu::initializeDefaults()
 {
     for (int day = 0; day < DayCount; ++day) {
-        m_week[day][0] = Meal{"Breakfast", "07:00", "09:00", {}};
-        m_week[day][1] = Meal{"Lunch", "11:00", "13:00", {}};
-        m_week[day][2] = Meal{"Dinner", "18:00", "20:00", {}};
+        m_week[day][0] = Meal{"Breakfast", "07:00", "09:00", {}, ""};
+        m_week[day][1] = Meal{"Lunch", "12:00", "14:00", {}, ""};
+        m_week[day][2] = Meal{"Dinner", "19:00", "21:00", {}, ""};
     }
 }
 
@@ -82,7 +82,8 @@ nlohmann::json RestaurantMenu::toJson() const
                 {"name", current.name},
                 {"startTime", current.startTime},
                 {"endTime", current.endTime},
-                {"items", current.items}
+                {"items", current.items},
+                {"note", current.note}
             });
         }
         week.push_back(meals);
@@ -116,6 +117,7 @@ void RestaurantMenu::fromJson(const nlohmann::json &data)
             parsed.name = mealData.value("name", m_week[day][meal].name);
             parsed.startTime = mealData.value("startTime", m_week[day][meal].startTime);
             parsed.endTime = mealData.value("endTime", m_week[day][meal].endTime);
+            parsed.note = mealData.value("note", "");
 
             if (mealData.contains("items") && mealData["items"].is_array()) {
                 for (const auto &item : mealData["items"]) {
