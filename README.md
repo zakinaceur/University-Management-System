@@ -12,8 +12,8 @@ menus, and save/load everything as JSON. The Qt interface is the next step.
 ## What we use
 
 - C++17
-- Qt 6 Widgets (the CMake file also works with Qt 5)
-- CMake 3.16 or newer, with Ninja
+- Qt 6.5 or newer (Widgets and Svg modules; Qt Test for the tests)
+- CMake 3.21 or newer, with Ninja
 - [nlohmann/json](https://github.com/nlohmann/json) for saving and loading data
   (the single header is in `libs/json.hpp`)
 
@@ -59,8 +59,15 @@ UNIDORMS/
 │
 ├── ui/                     # Qt user interface
 │   ├── main.cpp            # Starts the application
-│   ├── mainwindow.h/.cpp   # Main window
-│   └── mainwindow.ui       # Window designed in Qt Designer
+│   ├── mainwindow.h/.cpp   # App shell: sidebar, top bar and pages
+│   ├── AppStyle.h/.cpp     # Loads the fonts and the theme
+│   ├── Icons.h/.cpp        # Tinted SVG icons
+│   ├── Theme.h             # Colours and sizes for code
+│   ├── widgets/            # Reusable controls (Sidebar, TopBar)
+│   └── pages/              # One class per screen
+│
+├── resources/              # theme.qss, fonts and icons (built into the app)
+├── tests/                  # Qt Test programs
 │
 └── libs/
     └── json.hpp            # nlohmann/json single header
@@ -77,8 +84,9 @@ The code is split into two parts:
 * **`backend/`** — the C++ classes of the application. It does not use Qt, so it
   can be tested or reused on its own. Headers go in `backend/include/` and the
   implementation in `backend/src/`.
-* **`ui/`** — the Qt part. `main.cpp` starts the program and `MainWindow` is the
-  window described in `mainwindow.ui`.
+* **`ui/`** — the Qt part. `main.cpp` starts the program and `MainWindow` holds
+  the sidebar, the top bar and the pages. Layouts are built in code and styled
+  by `resources/theme.qss`.
 
 Both `backend/include/` and `ui/` are added as include folders in CMake, so
 headers can be included by name, for example `#include "Student.h"`.
@@ -224,9 +232,9 @@ maintained library, plus rate limiting and HTTPS.
 
 You need:
 
-* CMake 3.16 or newer
+* CMake 3.21 or newer
 * A C++17 compiler
-* Qt 6 (or Qt 5) with the Widgets module
+* Qt 6.5 or newer with the Widgets and Svg modules (and Qt Test for the tests)
 
 From a terminal:
 
@@ -243,6 +251,12 @@ cmake -S . -B build -G Ninja `
   -DCMAKE_PREFIX_PATH=C:/Qt/6.10.2/mingw_64 `
   -DCMAKE_CXX_COMPILER=C:/Qt/Tools/mingw1310_64/bin/g++.exe
 cmake --build build
+```
+
+To run the tests (with Qt's `bin` folder on `PATH`):
+
+```bash
+ctest --test-dir build --output-on-failure
 ```
 
 The easier way is to open `CMakeLists.txt` in Qt Creator, pick a kit and press
@@ -268,12 +282,11 @@ not a bug in the code.
   changes, student/employee/dormitory/room CRUD, moving students between rooms,
   rejecting a full room, birth-date and email validation, save → load roundtrip,
   legacy version-1 files and repair of a tampered file.
-* The application still opens an empty `MainWindow`: the Qt screens are not
-  built yet. The login and sign-up forms are the first screens to implement on
-  top of `AccountManager`.
-* Next steps: build the sidebar and pages in `ui/`, connect them to `University`
-  and `AccountManager`, and add the students, dormitories, rooms and restaurant
-  screens.
+* The application opens the shell: sidebar, top bar and five placeholder pages.
+  There is no login screen yet.
+* Next steps: the reusable widgets, then the login, students, dormitories,
+  rooms, restaurant and dashboard screens on top of `University` and
+  `AccountManager`.
 
 ## Branches
 
