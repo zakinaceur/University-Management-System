@@ -181,10 +181,13 @@ void fill(University &university, const QDate &today)
     }
 
     const qint64 now = QDateTime::currentSecsSinceEpoch();
-    university.addActivity("Karim Belkacem was removed from Room 105", now - 26 * 3600);
-    university.addActivity("Room 303 marked as under maintenance", now - 3 * 3600);
-    university.addActivity("Mohamed Amine Cherif was added as a student", now - 3600);
-    university.addActivity("Menu for Dormitory B updated", now - 32 * 60);
-    university.addActivity("Yasmine Benali was assigned to Room 204", now - 5 * 60);
+    // Sentence and values are kept apart (unit separator) so they can be translated.
+    university.addActivity("%1 was removed from Room %2\x1F" "Karim BELKACEM\x1F" "105",
+                           now - 26 * 3600);
+    university.addActivity("Room %1 marked as under maintenance\x1F" "303", now - 3 * 3600);
+    university.addActivity("%1 was added as a student\x1F" "Mohamed Amine CHERIF", now - 3600);
+    university.addActivity("Menu for %1 updated\x1F" "Dormitory B", now - 32 * 60);
+    university.addActivity("%1 was assigned to Room %2\x1F" "Yasmine BENALI\x1F" "204",
+                           now - 5 * 60);
 }
 }
