@@ -1144,10 +1144,6 @@ au même endroit.</translation>
         <source>+ Assign student</source>
         <translation>+ Affecter un étudiant</translation>
     </message>
-    <message>
-        <source>Load more</source>
-        <translation>Voir plus</translation>
-    </message>
 </context>
 <context>
     <name>Sidebar</name>

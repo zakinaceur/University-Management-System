@@ -1144,10 +1144,6 @@ in one place.</source>
         <source>+ Assign student</source>
         <translation>+ إسكان طالب</translation>
     </message>
-    <message>
-        <source>Load more</source>
-        <translation>عرض المزيد</translation>
-    </message>
 </context>
 <context>
     <name>Sidebar</name>
