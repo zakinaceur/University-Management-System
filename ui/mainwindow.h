@@ -2,22 +2,32 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QVector>
 
-QT_BEGIN_NAMESPACE
-namespace Ui {
-class MainWindow;
-}
-QT_END_NAMESPACE
+#include "PageId.h"
 
+class Page;
+class QStackedWidget;
+class Sidebar;
+class TopBar;
+
+// The app shell: sidebar on the left, top bar over the stacked pages.
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
-    ~MainWindow();
+    explicit MainWindow(QWidget *parent = nullptr);
+
+    void showPage(PageId id);
 
 private:
-    Ui::MainWindow *ui;
+    void addPage(Page *page);
+
+    Sidebar *m_sidebar;
+    TopBar *m_topBar;
+    QStackedWidget *m_stack;
+    QVector<Page *> m_pages;
 };
+
 #endif // MAINWINDOW_H

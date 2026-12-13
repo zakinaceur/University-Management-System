@@ -1,25 +1,36 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.21)
 project(UNIDORMS VERSION 0.1 LANGUAGES CXX)
 
-set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Svg)
 
-# Qt user interface: entry point, main window and designer form
-set(UI_SOURCES
-        ui/main.cpp
+# Qt user interface (everything except the entry point)
+set(UI_FILES
+        ui/AppStyle.cpp
+        ui/AppStyle.h
+        ui/Icons.cpp
+        ui/Icons.h
+        ui/PageId.h
+        ui/Theme.h
         ui/mainwindow.cpp
         ui/mainwindow.h
-        ui/mainwindow.ui
+        ui/pages/Page.cpp
+        ui/pages/Page.h
+        ui/pages/PlaceholderPage.cpp
+        ui/pages/PlaceholderPage.h
+        ui/widgets/Sidebar.cpp
+        ui/widgets/Sidebar.h
+        ui/widgets/TopBar.cpp
+        ui/widgets/TopBar.h
+        resources/resources.qrc
 )
 
 # Application logic: domain model and data management
-set(BACKEND_HEADERS
+set(BACKEND_FILES
         backend/include/Person.h
         backend/include/Student.h
         backend/include/Employee.h
@@ -34,9 +45,6 @@ set(BACKEND_HEADERS
         backend/include/DataManager.h
         backend/include/Hash.h
         backend/include/timeutil.h
-)
-
-set(BACKEND_SOURCES
         backend/src/Person.cpp
         backend/src/Student.cpp
         backend/src/Employee.cpp
@@ -53,49 +61,17 @@ set(BACKEND_SOURCES
         backend/src/timeutil.cpp
 )
 
-set(BACKEND_FILES
-        ${BACKEND_HEADERS}
-        ${BACKEND_SOURCES}
-)
-
-set(PROJECT_SOURCES
-        ${UI_SOURCES}
-        ${BACKEND_FILES}
-)
-
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(UNIDORMS
-        MANUAL_FINALIZATION
-        ${PROJECT_SOURCES}
-    )
-# Define target properties for Android with Qt 6 as:
-#    set_property(TARGET UNIDORMS APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
-# For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
-else()
-    if(ANDROID)
-        add_library(UNIDORMS SHARED
-            ${PROJECT_SOURCES}
-        )
-# Define properties for Android with Qt 5 after find_package() calls as:
-#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
-    else()
-        add_executable(UNIDORMS
-            ${PROJECT_SOURCES}
-        )
-    endif()
+# Shared by the application and the tests
+add_library(unidorms_core OBJECT ${UI_FILES} ${BACKEND_FILES})
+target_include_directories(unidorms_core PUBLIC libs/ backend/include/ ui/)
+target_link_libraries(unidorms_core PUBLIC Qt6::Widgets Qt6::Svg)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(unidorms_core PUBLIC -Wall -Wextra -Wpedantic)
 endif()
 
-target_link_libraries(UNIDORMS PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
-target_include_directories(UNIDORMS PRIVATE libs/ backend/include/ ui/)
-
-if(${QT_VERSION} VERSION_LESS 6.1.0)
-  set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.UNIDORMS)
-endif()
+qt_add_executable(UNIDORMS ui/main.cpp)
+target_link_libraries(UNIDORMS PRIVATE unidorms_core)
 set_target_properties(UNIDORMS PROPERTIES
-    ${BUNDLE_ID_OPTION}
-    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
-    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
 )
@@ -103,10 +79,5 @@ set_target_properties(UNIDORMS PROPERTIES
 include(GNUInstallDirs)
 install(TARGETS UNIDORMS
     BUNDLE DESTINATION .
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
-
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(UNIDORMS)
-endif()
