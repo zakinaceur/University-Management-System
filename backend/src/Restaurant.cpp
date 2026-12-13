@@ -36,6 +36,11 @@ void Restaurant::resetMealsServed()
     m_mealsServedToday = {0, 0, 0};
 }
 
+bool Restaurant::isPublished() const { return m_published; }
+void Restaurant::setPublished(bool published) { m_published = published; }
+const RestaurantMenu &Restaurant::getPreviousMenu() const { return m_previousMenu; }
+void Restaurant::setPreviousMenu(const RestaurantMenu &menu) { m_previousMenu = menu; }
+
 bool Restaurant::isOpenNow() const
 {
     const Time now = Time::now();
@@ -52,6 +57,8 @@ nlohmann::json Restaurant::toJson() const
     nlohmann::json data;
     data["name"] = m_name;
     data["menu"] = m_menu.toJson();
+    data["previousMenu"] = m_previousMenu.toJson();
+    data["published"] = m_published;
     data["mealsServedToday"] = m_mealsServedToday;
     return data;
 }
@@ -60,6 +67,11 @@ void Restaurant::fromJson(const nlohmann::json &data)
 {
     m_name = data.value("name", "Restaurant");
     m_mealsServedToday = {0, 0, 0};
+    m_published = data.value("published", false);
+    m_previousMenu = RestaurantMenu();
+    if (data.contains("previousMenu")) {
+        m_previousMenu.fromJson(data["previousMenu"]);
+    }
 
     if (data.contains("menu")) {
         m_menu.fromJson(data["menu"]);

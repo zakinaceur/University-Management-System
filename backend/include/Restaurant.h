@@ -22,6 +22,11 @@ public:
     void addMealsServed(MealType type, int count = 1);
     void resetMealsServed();
 
+    bool isPublished() const;
+    void setPublished(bool published);
+    const RestaurantMenu &getPreviousMenu() const;
+    void setPreviousMenu(const RestaurantMenu &menu);
+
     bool isOpenNow() const;
     std::string getOpenStatus() const;
 
@@ -31,6 +36,8 @@ public:
 private:
     std::string m_name;
     RestaurantMenu m_menu;
+    RestaurantMenu m_previousMenu;
+    bool m_published = false;
     std::array<int, RestaurantMenu::MealCount> m_mealsServedToday;
 };
 
