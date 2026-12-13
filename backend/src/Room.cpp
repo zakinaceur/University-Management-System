@@ -31,7 +31,7 @@ bool Room::setCapacity(int capacity)
 
 bool Room::addOccupant(long long studentId)
 {
-    if (studentId <= 0 || isFull() || hasOccupant(studentId)) {
+    if (studentId <= 0 || m_underMaintenance || isFull() || hasOccupant(studentId)) {
         return false;
     }
     m_occupantIds.push_back(studentId);
@@ -59,8 +59,22 @@ void Room::clearOccupants() { m_occupantIds.clear(); }
 
 int Room::getOccupiedBeds() const { return static_cast<int>(m_occupantIds.size()); }
 
+bool Room::setUnderMaintenance(bool underMaintenance)
+{
+    if (underMaintenance && !m_occupantIds.empty()) {
+        return false;
+    }
+    m_underMaintenance = underMaintenance;
+    return true;
+}
+
+bool Room::isUnderMaintenance() const { return m_underMaintenance; }
+
 int Room::getAvailableBeds() const
 {
+    if (m_underMaintenance) {
+        return 0;
+    }
     return std::max(0, m_capacity - getOccupiedBeds());
 }
 
@@ -74,16 +88,16 @@ double Room::getOccupancyRate() const
 
 std::string Room::getStatus() const
 {
-    if (m_capacity <= 0) {
-        return "Unavailable";
-    }
-    if (isEmpty()) {
-        return "Available";
+    if (m_underMaintenance) {
+        return "Maintenance";
     }
     if (isFull()) {
         return "Full";
     }
-    return "Partially occupied";
+    if (getAvailableBeds() == 1) {
+        return "Almost full";
+    }
+    return "Available";
 }
 
 nlohmann::json Room::toJson() const
@@ -93,6 +107,7 @@ nlohmann::json Room::toJson() const
     data["floor"] = m_floor;
     data["capacity"] = m_capacity;
     data["occupants"] = m_occupantIds;
+    data["maintenance"] = m_underMaintenance;
     return data;
 }
 
@@ -101,6 +116,7 @@ void Room::fromJson(const nlohmann::json &data)
     m_number = data.value("number", "");
     m_floor = data.value("floor", 0);
     m_capacity = data.value("capacity", 0);
+    m_underMaintenance = data.value("maintenance", false);
     m_occupantIds.clear();
 
     if (data.contains("occupants") && data["occupants"].is_array()) {

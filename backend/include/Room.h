@@ -17,6 +17,9 @@ public:
     const std::vector<long long> &getOccupantIds() const;
 
     bool setCapacity(int capacity);
+    // A room can only be closed for repairs while nobody lives in it.
+    bool setUnderMaintenance(bool underMaintenance);
+    bool isUnderMaintenance() const;
     bool addOccupant(long long studentId);
     bool removeOccupant(long long studentId);
     bool hasOccupant(long long studentId) const;
@@ -37,6 +40,7 @@ private:
     int m_floor;
     int m_capacity;
     std::vector<long long> m_occupantIds;
+    bool m_underMaintenance = false;
 };
 
 #endif // ROOM_H
