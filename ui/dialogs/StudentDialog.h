@@ -6,6 +6,7 @@
 #include "dialogs/Dialogs.h"
 #include "services/DataService.h"
 
+class DateField;
 class QLineEdit;
 
 // Add (id 0) or edit a student (frames D4 and X7).
@@ -32,7 +33,7 @@ private:
     QLabel *m_summary;
     QLineEdit *m_first;
     QLineEdit *m_family;
-    QLineEdit *m_birth;
+    DateField *m_birth;
     QLineEdit *m_nationality;
     QLineEdit *m_email;
     QComboBox *m_gender;

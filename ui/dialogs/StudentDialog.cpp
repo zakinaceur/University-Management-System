@@ -6,10 +6,10 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
-#include <QRegularExpressionValidator>
 #include <QVBoxLayout>
 
 #include "widgets/Controls.h"
+#include "widgets/DateField.h"
 #include "widgets/Overlay.h"
 
 namespace
@@ -24,8 +24,8 @@ StudentDialog::StudentDialog(DataService &data, long long id, QWidget *parent)
     , m_summary(ui::label(QString(), "error"))
     , m_first(new QLineEdit)
     , m_family(new QLineEdit)
-    , m_birth(new QLineEdit)
-    , m_nationality(new QLineEdit(QStringLiteral("Algerian")))
+    , m_birth(new DateField)
+    , m_nationality(new QLineEdit(ui::nationalityName(QStringLiteral("Algerian"))))
     , m_email(new QLineEdit)
     , m_gender(new QComboBox)
     , m_year(new QComboBox)
@@ -34,12 +34,17 @@ StudentDialog::StudentDialog(DataService &data, long long id, QWidget *parent)
     , m_block(new QComboBox)
     , m_room(new QComboBox)
 {
-    m_birth->setPlaceholderText(QStringLiteral("DD/MM/YYYY"));
-    m_birth->setMaxLength(10);
-    m_birth->setValidator(new QRegularExpressionValidator(
-        QRegularExpression(QStringLiteral("[0-9/]*")), m_birth));
+    m_family->setObjectName(QStringLiteral("familyName"));
+    // Family names are written in capitals.
+    connect(m_family, &QLineEdit::textEdited, this, [this](const QString &text) {
+        const int cursor = m_family->cursorPosition();
+        m_family->setText(text.toUpper());
+        m_family->setCursorPosition(cursor);
+    });
     m_email->setPlaceholderText(QStringLiteral("name@ensia.edu.dz"));
-    m_gender->addItems({QStringLiteral("Female"), QStringLiteral("Male")});
+    for (const char *gender : {"Female", "Male"}) {
+        m_gender->addItem(ui::genderName(gender), QString(gender));
+    }
     for (int year = 1; year <= 5; ++year) {
         m_year->addItem(tr("%1 year").arg(ui::ordinal(year)), year);
     }
@@ -90,11 +95,11 @@ StudentDialog::StudentDialog(DataService &data, long long id, QWidget *parent)
 
     if (const Student *student = data.student(id)) {
         m_first->setText(qs(student->getFirstName()));
-        m_family->setText(qs(student->getFamilyName()));
+        m_family->setText(qs(student->getFamilyName()).toUpper());
         const BirthDate birth = student->getBirthDate();
-        m_birth->setText(QDate(birth.year, birth.month, birth.day).toString("dd/MM/yyyy"));
-        m_gender->setCurrentText(qs(student->getGender()));
-        m_nationality->setText(qs(student->getNationality()));
+        m_birth->setDate(QDate(birth.year, birth.month, birth.day));
+        m_gender->setCurrentIndex(m_gender->findData(qs(student->getGender())));
+        m_nationality->setText(ui::nationalityName(qs(student->getNationality())));
         m_year->setCurrentIndex(student->getAcademicYear() - 1);
         m_university->setCurrentText(qs(student->getUniversityName()));
         m_email->setText(qs(student->getEmail()));
@@ -173,8 +178,9 @@ StudentInput StudentDialog::input() const
     result.firstName = m_first->text();
     result.familyName = m_family->text();
     result.birthDate = m_birth->text();
-    result.gender = m_gender->currentText();
-    result.nationality = m_nationality->text();
+    result.gender = m_gender->currentData().toString();
+    const bool local = m_nationality->text() == ui::nationalityName("Algerian");
+    result.nationality = local ? QStringLiteral("Algerian") : m_nationality->text();
     result.university = m_university->currentText();
     result.academicYear = m_year->currentData().toInt();
     result.email = m_email->text().trimmed();
@@ -223,7 +229,7 @@ bool StudentDialog::confirmDelete(QWidget *window, DataService &data, long long 
         return false;
     }
     QString message = tr("%1 (%2) will be permanently removed")
-                          .arg(qs(student->getFullName())).arg(id);
+                          .arg(DataService::displayName(*student)).arg(id);
     if (student->isAssigned()) {
         message += tr(" and bed %1 in Room %2 will be freed")
                        .arg(student->getBed()).arg(qs(student->getRoomNumber()));
