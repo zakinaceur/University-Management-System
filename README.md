@@ -12,7 +12,8 @@ restaurant menu. Everything is saved to a JSON file as you go.
 
 ## The screens
 
-* **Login** — email and password, "Remember me" (keeps the email only).
+* **Login** — email and password, "Remember me" (keeps the email only), and
+  "Create an account" for new staff.
 * **Dashboard** — totals, occupancy per dormitory, room status, recent activity
   and quick actions.
 * **Students** — search, filters, pages of ten, add, edit, delete, and a details
@@ -302,7 +303,8 @@ not a bug in the code.
 
 ## Not there yet
 
-* No screen to add staff accounts or change a password (the backend can do both).
+* No screen to change a password (the backend can do it).
+* Sign-up is open: anyone who can run the app can create a staff account.
 * No screen for employees.
 * The interface is in English and in a light theme only.
 
