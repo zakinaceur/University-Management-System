@@ -18,7 +18,8 @@ void University::setName(const std::string &name) { m_name = name; }
 long long University::generateStudentId() const
 {
     const long long year = Time::now().getYear();
-    int maxSequence = 0;
+    const auto stored = m_lastSequence.find(year);
+    int maxSequence = stored == m_lastSequence.end() ? 0 : stored->second;
 
     for (const auto &student : m_students) {
         const long long id = student.getStudentId();
@@ -51,6 +52,7 @@ long long University::addStudent(const std::string &firstName, const std::string
     const long long id = generateStudentId();
     m_students.emplace_back(id, firstName, familyName, birthDate, gender,
                             nationality, m_name, academicYear, email);
+    rememberId(id);
     return id;
 }
 
@@ -69,8 +71,70 @@ bool University::addStudent(const Student &student)
         return false;
     }
     m_students.push_back(student);
+    rememberId(student.getStudentId());
     return true;
 }
+
+void University::rememberId(long long studentId)
+{
+    int &last = m_lastSequence[studentId / 100000];
+    last = std::max(last, static_cast<int>(studentId % 100000));
+}
+
+int University::lowestFreeBed(const Room &room, long long studentId) const
+{
+    for (int bed = 1; bed <= room.getCapacity(); ++bed) {
+        bool taken = false;
+        for (const long long occupantId : room.getOccupantIds()) {
+            const Student *occupant = findStudent(occupantId);
+            if (occupantId != studentId && occupant && occupant->getBed() == bed) {
+                taken = true;
+                break;
+            }
+        }
+        if (!taken) {
+            return bed;
+        }
+    }
+    return 0;
+}
+
+bool University::renameBlock(int dormitoryId, const std::string &oldName,
+                             const std::string &newName)
+{
+    Dormitory *dormitory = findDormitory(dormitoryId);
+    if (!dormitory || newName.empty() || dormitory->findBlock(newName)) {
+        return false;
+    }
+    Block *block = dormitory->findBlock(oldName);
+    if (!block) {
+        return false;
+    }
+    block->setName(newName);
+    for (auto &student : m_students) {
+        if (student.getDormitoryId() == dormitoryId && student.getBlockName() == oldName) {
+            student.setAssignment(dormitoryId, newName, student.getRoomNumber());
+        }
+    }
+    return true;
+}
+
+void University::addActivity(const std::string &text, long long time)
+{
+    m_activities.insert(m_activities.begin(), Activity{time, text});
+    if (m_activities.size() > 50) {
+        m_activities.resize(50);
+    }
+}
+
+const std::vector<Activity> &University::getActivities() const { return m_activities; }
+
+void University::setMealsServed(const std::string &date, const std::array<int, 3> &served)
+{
+    m_mealHistory[date] = served;
+}
+
+const University::MealHistory &University::getMealHistory() const { return m_mealHistory; }
 
 bool University::removeStudent(long long studentId)
 {
@@ -223,7 +287,9 @@ bool University::assignStudentToRoom(long long studentId, int dormitoryId,
 
     // Check capacity before touching the old room, so a failure leaves the
     // student exactly where they were.
-    if (!target->hasOccupant(studentId) && target->isFull()) {
+    const bool alreadyThere = student->getDormitoryId() == dormitoryId
+        && student->getBlockName() == blockName && target->hasOccupant(studentId);
+    if (!alreadyThere && (target->isFull() || target->isUnderMaintenance())) {
         return false;
     }
 
@@ -239,6 +305,11 @@ bool University::assignStudentToRoom(long long studentId, int dormitoryId,
     }
 
     student->setAssignment(dormitoryId, blockName, roomNumber);
+    if (!alreadyThere) {
+        const Room *room = dormitory->findRoom(blockName, roomNumber);
+        student->setBed(lowestFreeBed(*room, studentId));
+        student->setCheckInDate(Time::now().toDateString());
+    }
     return true;
 }
 
@@ -284,7 +355,11 @@ int University::getOccupiedBeds() const
 
 int University::getAvailableBeds() const
 {
-    return std::max(0, getTotalCapacity() - getOccupiedBeds());
+    int total = 0;
+    for (const auto &dormitory : m_dormitories) {
+        total += dormitory.getAvailableBeds();
+    }
+    return total;
 }
 
 double University::getOccupancyRate() const
@@ -329,6 +404,19 @@ nlohmann::json University::toJson() const
     data["students"] = students;
     data["employees"] = employees;
     data["dormitories"] = dormitories;
+
+    nlohmann::json sequences = nlohmann::json::object();
+    for (const auto &entry : m_lastSequence) {
+        sequences[std::to_string(entry.first)] = entry.second;
+    }
+    data["studentSequences"] = sequences;
+
+    nlohmann::json activities = nlohmann::json::array();
+    for (const auto &activity : m_activities) {
+        activities.push_back({{"time", activity.time}, {"text", activity.text}});
+    }
+    data["activities"] = activities;
+    data["mealHistory"] = m_mealHistory;
     return data;
 }
 
@@ -338,6 +426,23 @@ void University::fromJson(const nlohmann::json &data)
     m_students.clear();
     m_employees.clear();
     m_dormitories.clear();
+    m_lastSequence.clear();
+    m_activities.clear();
+    m_mealHistory.clear();
+
+    if (data.contains("studentSequences") && data["studentSequences"].is_object()) {
+        for (const auto &entry : data["studentSequences"].items()) {
+            m_lastSequence[std::stoll(entry.key())] = entry.value().get<int>();
+        }
+    }
+    if (data.contains("activities") && data["activities"].is_array()) {
+        for (const auto &item : data["activities"]) {
+            m_activities.push_back({item.value("time", 0LL), item.value("text", "")});
+        }
+    }
+    if (data.contains("mealHistory") && data["mealHistory"].is_object()) {
+        m_mealHistory = data["mealHistory"].get<MealHistory>();
+    }
 
     if (data.contains("students") && data["students"].is_array()) {
         for (const auto &studentData : data["students"]) {
@@ -350,6 +455,7 @@ void University::fromJson(const nlohmann::json &data)
                 continue;
             }
             m_students.push_back(student);
+            rememberId(student.getStudentId());
         }
     }
 
@@ -428,6 +534,14 @@ void University::rebuildAssignments()
             continue;
         }
 
-        room->addOccupant(assignment.studentId);
+        const int bed = student->getBed();
+        const bool bedUnusable = bed < 1 || bed > room->getCapacity();
+        if (!room->addOccupant(assignment.studentId)) {
+            student->clearAssignment();
+            continue;
+        }
+        if (bedUnusable) {
+            student->setBed(lowestFreeBed(*room, assignment.studentId));
+        }
     }
 }

@@ -1,6 +1,8 @@
 #ifndef UNIVERSITY_H
 #define UNIVERSITY_H
 
+#include <array>
+#include <map>
 #include <string>
 #include <vector>
 #include "Dormitory.h"
@@ -8,9 +10,18 @@
 #include "Student.h"
 #include "json.hpp"
 
+// One line of the recent-activity feed.
+struct Activity {
+    long long time = 0; // seconds since the epoch
+    std::string text;
+};
+
 class University
 {
 public:
+    // Meals served per day ("yyyy-MM-dd"): breakfast, lunch, dinner.
+    using MealHistory = std::map<std::string, std::array<int, 3>>;
+
     University();
     explicit University(std::string name);
 
@@ -43,6 +54,14 @@ public:
     bool assignStudentToRoom(long long studentId, int dormitoryId,
                              const std::string &blockName, const std::string &roomNumber);
     bool removeStudentFromRoom(long long studentId);
+    // Renames a block and keeps the students who live in it attached.
+    bool renameBlock(int dormitoryId, const std::string &oldName, const std::string &newName);
+
+    void addActivity(const std::string &text, long long time);
+    const std::vector<Activity> &getActivities() const; // newest first
+
+    void setMealsServed(const std::string &date, const std::array<int, 3> &served);
+    const MealHistory &getMealHistory() const;
 
     int getStudentCount() const;
     int getEmployeeCount() const;
@@ -59,6 +78,12 @@ public:
 private:
     long long generateStudentId() const;
     void rebuildAssignments();
+    int lowestFreeBed(const Room &room, long long studentId) const;
+    void rememberId(long long studentId);
+
+    std::map<long long, int> m_lastSequence; // highest ID sequence used per year
+    std::vector<Activity> m_activities;
+    MealHistory m_mealHistory;
 
     std::string m_name;
     std::vector<Student> m_students;
