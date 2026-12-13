@@ -95,7 +95,7 @@ AccountManager
 └── Accounts        (the staff who can sign in)
 ```
 
-The OOP ideas we used:
+The OOP ideas used:
 
 * **Inheritance:** `Student` and `Employee` are both a `Person`.
 * **Polymorphism:** `Person` has a pure virtual function, `displayInfo()`, and
@@ -106,7 +106,7 @@ The OOP ideas we used:
 
 ## How a change works
 
-Let's say you add a student:
+For example, adding a student:
 
 1. The form (in `ui/`) sends what you typed to `DataService`.
 2. `DataService` checks it, for example that the email is valid.
@@ -158,8 +158,9 @@ The demo account is the only exception to the password rule.
 
 ## Working on the project
 
-We use three branches: `main` (the stable version), `backend` (classes and data)
-and `ui` (screens). Work on your branch, then merge into `main` when it works.
+The project uses three branches: `main` (the stable version), `backend`
+(classes and data) and `ui` (screens). Work on the branch that matches your
+change, then merge into `main` when it works.
 
 * Class names look like `ThisOne`.
 * Do not use Qt inside `backend/`.
