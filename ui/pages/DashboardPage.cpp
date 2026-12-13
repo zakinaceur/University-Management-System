@@ -54,7 +54,8 @@ void DashboardPage::refresh()
 {
     clearPage();
     setHeading(tr("Dashboard"),
-               QLocale::c().toString(QDate::currentDate(), QStringLiteral("dddd, dd/MM/yyyy")));
+               ui::dayName(QDate::currentDate().dayOfWeek() - 1) + QStringLiteral(", ")
+                   + QDate::currentDate().toString(QStringLiteral("dd/MM/yyyy")));
     const University &university = m_data.university();
 
     int withoutRoom = 0;
@@ -70,7 +71,7 @@ void DashboardPage::refresh()
 
     auto *stats = new QHBoxLayout;
     stats->setSpacing(theme::CardGap);
-    const QLocale numbers(QLocale::English);
+    const QLocale numbers;
     stats->addWidget(ui::statCard(tr("Total students"),
                                   numbers.toString(university.getStudentCount()),
                                   tr("%1 without a room").arg(withoutRoom), "users"), 1);
@@ -154,7 +155,7 @@ void DashboardPage::refresh()
                                    .arg(theme::Primary700.name()));
         row->addWidget(dot);
         row->addSpacing(8);
-        row->addWidget(ui::label(qs(activities[i].text)), 1);
+        row->addWidget(ui::label(DataService::activityText(activities[i].text)), 1);
         row->addWidget(ui::label(ago(activities[i].time), "small"));
         feed->addLayout(row);
         feed->addWidget(ui::divider());

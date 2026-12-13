@@ -153,7 +153,7 @@ void RestaurantPage::buildWeek(QVBoxLayout *layout)
                                 QStringList{tr("Day"), tr("Breakfast"), tr("Lunch"),
                                             tr("Dinner")});
     for (const int day : {6, 0, 1, 2, 3, 4, 5}) { // Sunday first
-        QList<QWidget *> cells{ui::label(qs(RestaurantMenu::getDayName(day)), "strong")};
+        QList<QWidget *> cells{ui::label(ui::dayName(day), "strong")};
         for (const MealType type : {MealType::Breakfast, MealType::Lunch, MealType::Dinner}) {
             const QString text = join(restaurant.getMenu().getMeal(day, type));
             auto *cell = new QLineEdit(text);
@@ -204,9 +204,8 @@ void RestaurantPage::buildStatistics(QVBoxLayout *layout)
     left->addWidget(ui::label(tr("Meals served today"), "h2"));
     left->addWidget(ui::label(QString::number(now[0] + now[1] + now[2]), "display"));
     left->addWidget(ui::label(tr("All dormitories · sample data"), "small"));
-    const QString names[3] = {tr("Breakfast"), tr("Lunch"), tr("Dinner")};
     for (int meal = 0; meal < 3; ++meal) {
-        left->addWidget(ui::detailRow(names[meal], now[meal] > 0 ? QString::number(now[meal])
+        left->addWidget(ui::detailRow(ui::mealName(meal), now[meal] > 0 ? QString::number(now[meal])
                                                                  : tr("Not served yet")));
     }
     left->addStretch();
@@ -215,7 +214,7 @@ void RestaurantPage::buildStatistics(QVBoxLayout *layout)
     for (int back = 6; back >= 0; --back) {
         const QDate date = today.addDays(-back);
         const std::array<int, 3> served = servedOn(date);
-        columns.append({QLocale::c().toString(date, QStringLiteral("ddd dd")),
+        columns.append({QLocale().toString(date, QStringLiteral("ddd dd")),
                         double(served[0] + served[1] + served[2]),
                         back == 0 ? theme::Accent500 : theme::Primary700});
     }

@@ -254,9 +254,12 @@ void DormitoriesPage::showDetails(const Dormitory &dormitory)
     cardLayout->addWidget(ui::label(qs(restaurant.getName()), "h2"));
     cardLayout->addWidget(ui::label(tr("One restaurant per dormitory"), "muted"));
     const int day = QDate::currentDate().dayOfWeek() - 1;
+    int served = 0;
     for (const Meal &meal : restaurant.getMenu().getMealsForDay(day)) {
-        cardLayout->addWidget(ui::detailRow(
-            qs(meal.name), tr("%1 – %2").arg(qs(meal.startTime), qs(meal.endTime)), true));
+        // The marks keep "07:00 – 09:00" in order in right-to-left text.
+        const QString hours = QChar(0x200E) + qs(meal.startTime) + QStringLiteral(" – ")
+                              + qs(meal.endTime) + QChar(0x200E);
+        cardLayout->addWidget(ui::detailRow(ui::mealName(served++), hours, true));
     }
     QPushButton *manage = ui::button(tr("Manage menu"), "primary");
     connect(manage, &QPushButton::clicked, this, [this, id] { emit menuRequested(id); });

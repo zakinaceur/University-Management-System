@@ -20,9 +20,11 @@ namespace
 {
 constexpr int RowHeight = 44;
 
-QRect trashArea(const QRect &row)
+QRect trashArea(const QStyleOptionViewItem &option)
 {
-    return {row.right() - 24, row.center().y() - 12, 24, 24};
+    const QRect &row = option.rect;
+    return QStyle::visualRect(option.direction, row,
+                              QRect(row.right() - 24, row.center().y() - 12, 24, 24));
 }
 
 // Paints "grip  dish  trash" and keeps the text editable in place.
@@ -36,13 +38,16 @@ public:
     {
         const QRect row = option.rect;
         painter->save();
-        painter->drawPixmap(row.left(), row.center().y() - 7,
-                            icons::pixmap("grip", theme::Ink400, 14));
+        const QRect grip = QStyle::visualRect(option.direction, row,
+                                              QRect(row.left(), row.center().y() - 7, 14, 14));
+        painter->drawPixmap(grip.topLeft(), icons::pixmap("grip", theme::Ink400, 14));
+        painter->setLayoutDirection(option.direction);
         painter->setPen(theme::Ink900);
         painter->setFont(option.font);
-        painter->drawText(row.adjusted(24, 0, -28, 0), Qt::AlignVCenter,
+        painter->drawText(QStyle::visualRect(option.direction, row, row.adjusted(24, 0, -28, 0)),
+                          Qt::AlignVCenter | Qt::AlignLeading,
                           index.data().toString());
-        painter->drawPixmap(trashArea(row).left() + 5, row.center().y() - 7,
+        painter->drawPixmap(trashArea(option).left() + 5, row.center().y() - 7,
                             icons::pixmap("trash", theme::Ink400, 14));
         painter->setPen(theme::Border);
         painter->drawLine(row.bottomLeft(), row.bottomRight());
@@ -57,14 +62,15 @@ public:
     void updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option,
                               const QModelIndex &) const override
     {
-        editor->setGeometry(option.rect.adjusted(20, 2, -28, -2));
+        editor->setGeometry(QStyle::visualRect(option.direction, option.rect,
+                                              option.rect.adjusted(20, 2, -28, -2)));
     }
 
     bool editorEvent(QEvent *event, QAbstractItemModel *model,
                      const QStyleOptionViewItem &option, const QModelIndex &index) override
     {
         if (event->type() == QEvent::MouseButtonRelease
-            && trashArea(option.rect).contains(
+            && trashArea(option).contains(
                 static_cast<QMouseEvent *>(event)->position().toPoint())) {
             model->removeRow(index.row());
             return true;
@@ -103,7 +109,7 @@ MealCard::MealCard(MealType type, const Meal &meal, QWidget *parent)
     headerLayout->setContentsMargins(12, 0, 12, 0);
     headerLayout->addWidget(icon);
     headerLayout->addWidget(
-        ui::label(QString::fromStdString(RestaurantMenu::getMealName(type)), "h3"));
+        ui::label(ui::mealName(int(type)), "h3"));
     headerLayout->addStretch();
 
     auto *hours = new QHBoxLayout;
