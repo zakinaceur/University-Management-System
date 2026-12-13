@@ -52,6 +52,11 @@ public:
     QString signUp(const QString &fullName, const QString &email, const QString &password,
                    const QString &confirmation);
 
+    // "Yasmine BENALI": the family name in capitals reads faster in lists.
+    static QString displayName(const Student &student);
+    // A recorded activity, in the current language.
+    static QString activityText(const std::string &stored);
+
     static StudentStatus status(const Student &student);
     static RoomState roomState(const Room &room);
     static QString roomStateName(RoomState state);

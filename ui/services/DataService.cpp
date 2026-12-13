@@ -1,5 +1,6 @@
 #include "services/DataService.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -16,6 +17,44 @@ namespace
 {
 std::string str(const QString &text) { return text.toStdString(); }
 QString qs(const std::string &text) { return QString::fromStdString(text); }
+
+// The activity log keeps the English sentence and its values apart, so it can
+// be shown in any language later.
+const QChar Separator(0x1F);
+QString note(const char *sentence, const QStringList &values)
+{
+    return (QStringList{QString::fromUtf8(sentence)} + values).join(Separator);
+}
+
+// Messages the Qt-free backend can return, listed so they can be translated.
+[[maybe_unused]] const char *const BackendMessages[] = {
+    QT_TRANSLATE_NOOP("Backend", "Full name is required."),
+    QT_TRANSLATE_NOOP("Backend", "Full name is too short."),
+    QT_TRANSLATE_NOOP("Backend", "Full name is too long (80 characters maximum)."),
+    QT_TRANSLATE_NOOP("Backend", "Full name can only contain letters, spaces, ' - and ."),
+    QT_TRANSLATE_NOOP("Backend", "Full name must contain at least two letters."),
+    QT_TRANSLATE_NOOP("Backend", "Email is required."),
+    QT_TRANSLATE_NOOP("Backend", "Email is too long (254 characters maximum)."),
+    QT_TRANSLATE_NOOP("Backend", "Email must contain '@'."),
+    QT_TRANSLATE_NOOP("Backend", "Email must contain a single '@'."),
+    QT_TRANSLATE_NOOP("Backend", "Email must have a name and a domain, like name@ensia.edu.dz"),
+    QT_TRANSLATE_NOOP("Backend", "The part before '@' is too long (64 characters maximum)."),
+    QT_TRANSLATE_NOOP("Backend", "Email cannot start or end with a dot, or contain two dots in a row."),
+    QT_TRANSLATE_NOOP("Backend", "Email contains an invalid character."),
+    QT_TRANSLATE_NOOP("Backend", "Email domain cannot start or end with a dot, or contain two dots in a row."),
+    QT_TRANSLATE_NOOP("Backend", "Email domain must contain a dot, like ensia.edu.dz"),
+    QT_TRANSLATE_NOOP("Backend", "The end of the email domain is invalid."),
+    QT_TRANSLATE_NOOP("Backend", "The end of the email domain must be letters only."),
+    QT_TRANSLATE_NOOP("Backend", "Email domain contains an invalid character."),
+    QT_TRANSLATE_NOOP("Backend", "Each part of the email domain must be a valid word."),
+    QT_TRANSLATE_NOOP("Backend", "An account with this email already exists."),
+    QT_TRANSLATE_NOOP("Backend", "Password is required."),
+    QT_TRANSLATE_NOOP("Backend", "Use at least 8 characters."),
+    QT_TRANSLATE_NOOP("Backend", "Use at most 128 characters."),
+    QT_TRANSLATE_NOOP("Backend", "Add at least one uppercase letter."),
+    QT_TRANSLATE_NOOP("Backend", "Add at least one lowercase letter."),
+    QT_TRANSLATE_NOOP("Backend", "Add at least one digit."),
+};
 }
 
 DataService::DataService(const QString &filePath, QObject *parent)
@@ -101,7 +140,8 @@ QString DataService::signUp(const QString &fullName, const QString &email,
         return tr("The two passwords do not match.");
     }
     if (m_accounts.addAccount(str(fullName.trimmed()), str(email.trimmed()), str(password)) < 0) {
-        return qs(AccountManager::lastError());
+        return QCoreApplication::translate("Backend",
+                                           AccountManager::lastError().c_str());
     }
     return login(email.trimmed(), password);
 }
@@ -113,6 +153,21 @@ QString DataService::userInitials() const
         return QStringLiteral("AD");
     }
     return qs(account->getInitials());
+}
+
+QString DataService::displayName(const Student &student)
+{
+    return qs(student.getFirstName()) + ' ' + qs(student.getFamilyName()).toUpper();
+}
+
+QString DataService::activityText(const std::string &stored)
+{
+    const QStringList parts = qs(stored).split(Separator);
+    QString text = QCoreApplication::translate("Activity", parts.first().toUtf8().constData());
+    for (qsizetype i = 1; i < parts.size(); ++i) {
+        text = text.arg(parts.at(i));
+    }
+    return text;
 }
 
 StudentStatus DataService::status(const Student &student)
@@ -194,7 +249,9 @@ QHash<QString, QString> DataService::validate(const StudentInput &input, long lo
     if (input.familyName.trimmed().isEmpty()) {
         errors.insert("familyName", tr("Enter the family name."));
     }
-    if (!QDate::fromString(input.birthDate, "dd/MM/yyyy").isValid()) {
+    if (input.birthDate.isEmpty()) {
+        errors.insert("birthDate", tr("Enter the date of birth."));
+    } else if (!QDate::fromString(input.birthDate, "dd/MM/yyyy").isValid()) {
         errors.insert("birthDate", tr("This date does not exist."));
     } else if (!toBirthDate(input.birthDate).isValid()) {
         errors.insert("birthDate", tr("Enter a date of birth in the past."));
@@ -224,7 +281,7 @@ long long DataService::addStudent(const StudentInput &input)
         return -1;
     }
     const long long id = m_university.addStudent(
-        str(input.firstName.trimmed()), str(input.familyName.trimmed()),
+        str(input.firstName.trimmed()), str(input.familyName.trimmed().toUpper()),
         toBirthDate(input.birthDate), str(input.gender), str(input.nationality.trimmed()),
         input.academicYear, str(input.email.trimmed()));
     if (id < 0) {
@@ -234,8 +291,8 @@ long long DataService::addStudent(const StudentInput &input)
     if (input.dormitoryId >= 0) {
         m_university.assignStudentToRoom(id, input.dormitoryId, str(input.block), str(input.room));
     }
-    commit(tr("%1 was added as a student")
-               .arg(qs(m_university.findStudent(id)->getFullName())));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "%1 was added as a student"),
+                {displayName(*m_university.findStudent(id))}));
     return id;
 }
 
@@ -246,7 +303,7 @@ bool DataService::updateStudent(long long id, const StudentInput &input)
         return false;
     }
     target->setFirstName(str(input.firstName.trimmed()));
-    target->setFamilyName(str(input.familyName.trimmed()));
+    target->setFamilyName(str(input.familyName.trimmed().toUpper()));
     target->setBirthDate(toBirthDate(input.birthDate));
     target->setGender(str(input.gender));
     target->setNationality(str(input.nationality.trimmed()));
@@ -258,7 +315,7 @@ bool DataService::updateStudent(long long id, const StudentInput &input)
     } else {
         m_university.removeStudentFromRoom(id);
     }
-    commit(tr("%1 was updated").arg(qs(target->getFullName())));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "%1 was updated"), {displayName(*target)}));
     return true;
 }
 
@@ -268,9 +325,9 @@ bool DataService::deleteStudent(long long id)
     if (!target) {
         return false;
     }
-    const QString name = qs(target->getFullName());
+    const QString name = displayName(*target);
     m_university.removeStudent(id);
-    commit(tr("%1 was deleted").arg(name));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "%1 was deleted"), {name}));
     return true;
 }
 
@@ -288,7 +345,8 @@ QString DataService::assign(long long studentId, int dormitoryId, const QString 
     if (!m_university.assignStudentToRoom(studentId, dormitoryId, str(block), str(number))) {
         return tr("Room %1 is full (%2 of %2 beds).").arg(number).arg(target->getCapacity());
     }
-    commit(tr("%1 was assigned to Room %2").arg(qs(who->getFullName()), number));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "%1 was assigned to Room %2"),
+                {displayName(*who), number}));
     return {};
 }
 
@@ -298,10 +356,10 @@ bool DataService::unassign(long long studentId)
     if (!who || !who->isAssigned()) {
         return false;
     }
-    const QString name = qs(who->getFullName());
+    const QString name = displayName(*who);
     const QString number = qs(who->getRoomNumber());
     m_university.removeStudentFromRoom(studentId);
-    commit(tr("%1 was removed from Room %2").arg(name, number));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "%1 was removed from Room %2"), {name, number}));
     return true;
 }
 
@@ -318,7 +376,7 @@ QString DataService::addDormitory(const QString &name, const QString &address)
     if (!m_university.addDormitory(created)) {
         return tr("A dormitory with this name already exists.");
     }
-    commit(tr("%1 was added").arg(name.trimmed()));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "%1 was added"), {name.trimmed()}));
     return {};
 }
 
@@ -335,7 +393,7 @@ QString DataService::editDormitory(int id, const QString &name, const QString &a
     }
     target->setName(str(name.trimmed()));
     target->setAddress(str(address.trimmed()));
-    commit(tr("%1 was updated").arg(name.trimmed()));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "%1 was updated"), {name.trimmed()}));
     return {};
 }
 
@@ -350,7 +408,7 @@ QString DataService::deleteDormitory(int id)
     }
     const QString name = qs(target->getName());
     m_university.removeDormitory(id);
-    commit(tr("%1 was deleted").arg(name));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "%1 was deleted"), {name}));
     return {};
 }
 
@@ -373,7 +431,8 @@ QString DataService::addBlock(int dormitoryId, const QString &name, int floors,
     if (!target->addBlock(block)) {
         return tr("This dormitory already has a block with that name.");
     }
-    commit(tr("Block %1 was added to %2").arg(name.trimmed(), qs(target->getName())));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "Block %1 was added to %2"),
+                {name.trimmed(), qs(target->getName())}));
     return {};
 }
 
@@ -385,7 +444,8 @@ QString DataService::renameBlock(int dormitoryId, const QString &oldName, const 
     if (!m_university.renameBlock(dormitoryId, str(oldName), str(newName.trimmed()))) {
         return tr("Choose a name no other block uses.");
     }
-    commit(tr("Block %1 was renamed to %2").arg(oldName, newName.trimmed()));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "Block %1 was renamed to %2"),
+                {oldName, newName.trimmed()}));
     return {};
 }
 
@@ -400,7 +460,7 @@ QString DataService::deleteBlock(int dormitoryId, const QString &name)
         return tr("Move the students out before deleting this block.");
     }
     target->removeBlock(str(name));
-    commit(tr("Block %1 was deleted").arg(name));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "Block %1 was deleted"), {name}));
     return {};
 }
 
@@ -415,7 +475,9 @@ QString DataService::setMaintenance(int dormitoryId, const QString &block,
     if (!found->setUnderMaintenance(on)) {
         return tr("Move the students out before closing this room.");
     }
-    commit((on ? tr("Room %1 marked as under maintenance") : tr("Room %1 reopened")).arg(number));
+    commit(note(on ? QT_TRANSLATE_NOOP("Activity", "Room %1 marked as under maintenance")
+                   : QT_TRANSLATE_NOOP("Activity", "Room %1 reopened"),
+                {number}));
     return {};
 }
 
@@ -433,7 +495,7 @@ void DataService::setMeal(int dormitoryId, int day, MealType type, const Meal &m
     }
     restaurant.getMenu().setMeal(day, type, meal);
     restaurant.setPublished(false); // an edited menu has to be published again
-    commit(tr("Menu for %1 updated").arg(qs(target->getName())));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "Menu for %1 updated"), {qs(target->getName())}));
 }
 
 void DataService::setPublished(int dormitoryId, bool published)
@@ -444,8 +506,9 @@ void DataService::setPublished(int dormitoryId, bool published)
     }
     target->getRestaurant().setPublished(published);
     const QString name = qs(target->getName());
-    commit(published ? tr("Menu published for %1").arg(name)
-                     : tr("Menu unpublished for %1").arg(name));
+    commit(note(published ? QT_TRANSLATE_NOOP("Activity", "Menu published for %1")
+                          : QT_TRANSLATE_NOOP("Activity", "Menu unpublished for %1"),
+                {name}));
     emit notify(published ? tr("Menu published for %1.").arg(name)
                           : tr("Menu unpublished for %1.").arg(name), false);
 }
@@ -459,5 +522,6 @@ void DataService::copyLastWeek(int dormitoryId)
     Restaurant &restaurant = target->getRestaurant();
     restaurant.getMenu() = restaurant.getPreviousMenu();
     restaurant.setPublished(false);
-    commit(tr("Menu for %1 copied from last week").arg(qs(target->getName())));
+    commit(note(QT_TRANSLATE_NOOP("Activity", "Menu for %1 copied from last week"),
+                {qs(target->getName())}));
 }
