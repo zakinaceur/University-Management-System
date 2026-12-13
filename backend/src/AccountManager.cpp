@@ -9,8 +9,8 @@ std::string AccountManager::s_lastError = "";
 namespace
 {
 const char *kDefaultAdminFullName = "Dormitory Administrator";
-const char *kDefaultAdminEmail = "admin@unidorms.dz";
-const char *kDefaultAdminPassword = "Admin@1234";
+const char *kDefaultAdminEmail = "admin@ensia.edu.dz";
+const char *kDefaultAdminPassword = "admin123";
 }
 
 AccountManager::AccountManager()
@@ -201,9 +201,15 @@ bool AccountManager::ensureDefaultAdmin()
         return false;
     }
 
-    const long long id = addAccount(kDefaultAdminFullName, kDefaultAdminEmail,
-                                    kDefaultAdminPassword);
-    return id > 0;
+    // The demo password is the one printed on the login screen. It is seeded
+    // directly because it is weaker than the rules for new accounts.
+    const long long id = nextId();
+    const std::string salt = hashing::randomHex(16);
+    m_accounts.emplace_back(id, kDefaultAdminFullName, kDefaultAdminEmail, salt,
+                            hashing::hashPassword(kDefaultAdminPassword, salt),
+                            Time::now().toFullString());
+    m_nextId = id + 1;
+    return true;
 }
 
 const std::vector<Account> &AccountManager::getAccounts() const { return m_accounts; }
