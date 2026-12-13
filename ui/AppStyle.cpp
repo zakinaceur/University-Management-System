@@ -5,6 +5,7 @@
 #include <QFontDatabase>
 #include <QPalette>
 #include <QStyleFactory>
+#include <QStyleHints>
 
 #include "Theme.h"
 
@@ -35,7 +36,21 @@ bool apply(QApplication &app)
     font.setPixelSize(14);
     app.setFont(font);
 
+    // The design is light only, whatever the system theme says.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    app.styleHints()->setColorScheme(Qt::ColorScheme::Light);
+#endif
     QPalette palette = app.palette();
+    for (const QPalette::ColorRole role : {QPalette::Base, QPalette::Button, QPalette::ToolTipBase}) {
+        palette.setColor(role, theme::Surface);
+    }
+    for (const QPalette::ColorRole role : {QPalette::WindowText, QPalette::Text,
+                                           QPalette::ButtonText, QPalette::ToolTipText}) {
+        palette.setColor(role, theme::Ink900);
+    }
+    palette.setColor(QPalette::Window, theme::Neutral100);
+    palette.setColor(QPalette::AlternateBase, theme::Neutral100);
+    palette.setColor(QPalette::Link, theme::Primary700);
     palette.setColor(QPalette::PlaceholderText, theme::Ink400);
     palette.setColor(QPalette::Highlight, theme::Primary100);
     palette.setColor(QPalette::HighlightedText, theme::Ink900);
