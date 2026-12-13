@@ -19,9 +19,18 @@ account from the login screen.
 
 The first time you start the app, it creates sample data for you to play with.
 
+Also:
+
+* The app speaks **English, French and Arabic**. Pick one from the list at the
+  top of the login screen or the main window.
+* **Family names are written in capitals** (Yasmine BENALI), so they are easy to
+  spot.
+* For **dates**, type the digits or pick a day in the calendar.
+
 ## How to run it
 
-You need **Qt 6.5 or newer** (with the Svg module), which comes with a compiler
+You need **Qt 6.5 or newer** (with the Svg module
+and Qt Linguist tools), which comes with a compiler
 and CMake.
 
 1. Open **Qt Creator**.
@@ -46,7 +55,7 @@ UNIDORMS/
 │   ├── panels/     Details shown on the right side
 │   ├── widgets/    Small parts used in many places
 │   └── services/   DataService and the sample data
-├── resources/      Style sheet, fonts and icons
+├── resources/      Style sheet, fonts, icons and translations
 ├── tests/          Automatic tests
 └── libs/           json.hpp, used to save the data
 ```
@@ -104,6 +113,17 @@ Delete this file to start again with fresh sample data.
 
 Passwords are not saved as plain text, only as a salted hash. This is fine for a
 school project, but a real product should use a stronger method.
+
+## Translations
+
+The French and Arabic texts are in `resources/i18n/`. In the code, put every text
+the user reads inside `tr()`. Then collect the new texts with:
+
+```
+lupdate ui -ts resources/i18n/unidorms_fr.ts resources/i18n/unidorms_ar.ts
+```
+
+Translate them in **Qt Linguist** and build again.
 
 ## Rules for new accounts
 
