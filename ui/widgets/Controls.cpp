@@ -202,6 +202,38 @@ void setFlag(QWidget *widget, const char *property, const QVariant &value)
     widget->style()->polish(widget);
 }
 
+QWidget *pager(int page, int pages, const std::function<void(int)> &onPick)
+{
+    auto *box = new QWidget;
+    box->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed); // don't stretch the buttons
+    auto *layout = new QHBoxLayout(box);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(4);
+
+    auto add = [&](const QString &text, int target, bool current) {
+        QPushButton *choice = button(text, current ? "primary" : "secondary", QString(), true);
+        choice->setEnabled(target >= 0 && target < pages);
+        QObject::connect(choice, &QPushButton::clicked, box, [onPick, target] { onPick(target); });
+        layout->addWidget(choice);
+    };
+
+    add(QStringLiteral("‹"), page - 1, false);
+    int previous = -1;
+    for (int i = 0; i < pages; ++i) {
+        // First, last and the neighbours of the current page.
+        if (i != 0 && i != pages - 1 && qAbs(i - page) > 1) {
+            continue;
+        }
+        if (i - previous > 1) {
+            layout->addWidget(label(QStringLiteral("…"), "small"));
+        }
+        add(QString::number(i + 1), i, i == page);
+        previous = i;
+    }
+    add(QStringLiteral("›"), page + 1, false);
+    return box;
+}
+
 void clear(QLayout *layout)
 {
     while (QLayoutItem *item = layout->takeAt(0)) {

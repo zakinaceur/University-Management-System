@@ -57,6 +57,7 @@ set(UI_FILES
         ui/widgets/Controls.cpp
         ui/widgets/Controls.h
         ui/widgets/DateField.cpp
+    ui/widgets/FitBox.cpp
         ui/widgets/DateField.h
         ui/widgets/Overlay.cpp
         ui/widgets/Overlay.h

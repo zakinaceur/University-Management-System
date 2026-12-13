@@ -57,6 +57,8 @@ void clear(QLayout *layout);
 QString ordinal(int year); // 1st, 2nd, 3rd, 4th
 QString mealName(int meal); // 0 breakfast, 1 lunch, 2 dinner
 QString dayName(int day);   // 0 Monday
+// "‹ 1 … 4 5 6 … 9 ›"; pages count from 0.
+QWidget *pager(int page, int pages, const std::function<void(int)> &onPick);
 // Stored values are English; these are what the screen shows.
 QString genderName(const QString &stored);
 QString nationalityName(const QString &stored);
