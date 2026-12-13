@@ -4,7 +4,6 @@
 #include <QHBoxLayout>
 #include <QMenu>
 #include <QRegularExpression>
-#include <QScreen>
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QVBoxLayout>
@@ -89,12 +88,7 @@ MainWindow::MainWindow(DataService &data, QWidget *parent)
 
     showPage(PageId::Dashboard);
 
-    setMinimumSize(1280, 800);
-    QSize preferred(1440, 1024);
-    if (const QScreen *current = screen()) {
-        preferred = preferred.boundedTo(current->availableSize());
-    }
-    resize(preferred);
+    setMinimumSize(theme::WindowWidth, theme::WindowHeight);
 }
 
 void MainWindow::addPage(Page *page)
