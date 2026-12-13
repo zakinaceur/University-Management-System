@@ -19,11 +19,13 @@ namespace
 {
 QString qs(const std::string &text) { return QString::fromStdString(text); }
 
+constexpr int DormitoriesShown = 6; // bars per page of the occupancy card
+
 QVBoxLayout *titledCard(QFrame *card, const QString &title)
 {
     auto *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(20, 20, 20, 20);
-    layout->setSpacing(12);
+    layout->setContentsMargins(20, 16, 20, 16);
+    layout->setSpacing(8);
     layout->addWidget(ui::label(title, "h2"));
     return layout;
 }
@@ -92,6 +94,10 @@ void DashboardPage::refresh()
     int full = 0;
     int free = 0;
     int closed = 0;
+    const int pages = qMax(1, (university.getDormitoryCount() + DormitoriesShown - 1)
+                                  / DormitoriesShown);
+    m_dormitoryPage = qBound(0, m_dormitoryPage, pages - 1);
+    int index = -1;
     for (const Dormitory &dormitory : university.getDormitories()) {
         const double rate = dormitory.getOccupancyRate();
         auto *row = new QHBoxLayout;
@@ -103,7 +109,12 @@ void DashboardPage::refresh()
         row->addWidget(name);
         row->addWidget(ui::bar(rate, rate >= 0.9 ? "almost" : ""), 1);
         row->addWidget(percent);
-        bars->addLayout(row);
+        if (++index / DormitoriesShown == m_dormitoryPage) {
+            bars->addLayout(row);
+        } else {
+            ui::clear(row);
+            delete row;
+        }
         for (const Block &block : dormitory.getBlocks()) {
             for (const Room &room : block.getRooms()) {
                 closed += room.isUnderMaintenance() ? 1 : 0;
@@ -113,6 +124,14 @@ void DashboardPage::refresh()
         }
     }
     bars->addStretch();
+    if (pages > 1) {
+        bars->addWidget(ui::pager(m_dormitoryPage, pages,
+                                  [this](int target) {
+                                      m_dormitoryPage = target;
+                                      refresh();
+                                  }),
+                        0, Qt::AlignHCenter);
+    }
 
     QFrame *status = ui::card();
     QVBoxLayout *ring = titledCard(status, tr("Room status"));
@@ -148,9 +167,9 @@ void DashboardPage::refresh()
     QVBoxLayout *feed = titledCard(recent, tr("Recent activity"));
     feed->setSpacing(0);
     const auto &activities = university.getActivities();
-    for (std::size_t i = 0; i < activities.size() && i < 5; ++i) {
+    for (std::size_t i = 0; i < activities.size() && i < 4; ++i) {
         auto *row = new QHBoxLayout;
-        row->setContentsMargins(0, 12, 0, 12);
+        row->setContentsMargins(0, 7, 0, 7);
         auto *dot = new QLabel(QStringLiteral("<span style='color:%1'>●</span>")
                                    .arg(theme::Primary700.name()));
         row->addWidget(dot);

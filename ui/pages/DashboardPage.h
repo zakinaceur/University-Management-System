@@ -11,6 +11,9 @@ class DashboardPage : public Page
 public:
     explicit DashboardPage(DataService &data, QWidget *parent = nullptr);
     void refresh() override;
+
+private:
+    int m_dormitoryPage = 0;
 };
 
 #endif // DASHBOARDPAGE_H
