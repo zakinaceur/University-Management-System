@@ -26,6 +26,7 @@
 #include "mainwindow.h"
 #include "pages/DormitoriesPage.h"
 #include "pages/RestaurantPage.h"
+#include "pages/RoomsPage.h"
 #include "pages/StudentsPage.h"
 #include "services/DataService.h"
 #include "widgets/DateField.h"
@@ -273,9 +274,9 @@ private slots:
         DataService data(dataFile("size.json"));
         data.load();
         MainWindow window(data);
-        QCOMPARE(window.minimumSize(), QSize(1280, 800));
+        QCOMPARE(window.minimumSize(), QSize(1280, 880));
         QVERIFY(window.minimumSizeHint().width() <= 1280);
-        QVERIFY(window.minimumSizeHint().height() <= 800);
+        QVERIFY(window.minimumSizeHint().height() <= 880);
 
         window.setAttribute(Qt::WA_DontShowOnScreen);
         window.resize(1280, 800);
@@ -288,6 +289,79 @@ private slots:
             const auto *scroll = qobject_cast<QScrollArea *>(stack->currentWidget());
             QVERIFY2(scroll->horizontalScrollBar()->maximum() == 0,
                      qPrintable(button->text()));
+        }
+    }
+
+    void noPageNeedsScrolling_data()
+    {
+        QTest::addColumn<QString>("code");
+        QTest::newRow("english") << "en";
+        QTest::newRow("french") << "fr";
+        QTest::newRow("arabic") << "ar";
+    }
+
+    // At the smallest window, with more of everything than fits on one screen.
+    void noPageNeedsScrolling()
+    {
+        QFETCH(QString, code);
+        lang::apply(*qApp, code);
+        auto back = qScopeGuard([] { lang::apply(*qApp, "en"); });
+
+        DataService data(dataFile(qPrintable("fit-" + code + ".json")));
+        data.load();
+        for (int i = 0; i < 20; ++i) {
+            QCOMPARE(data.addDormitory(QString("Extra %1").arg(i), "Somewhere"), QString());
+        }
+        for (const char *block : {"E", "F", "G", "H", "I", "J"}) {
+            QCOMPARE(data.addBlock(1, block, 1, 2, 4), QString());
+        }
+
+        MainWindow window(data);
+        window.setAttribute(Qt::WA_DontShowOnScreen);
+        window.resize(1280, 880);
+        window.show();
+        const auto *stack = window.findChild<QStackedWidget *>();
+        auto check = [&](const QString &where) {
+            for (int i = 0; i < 4; ++i) {
+                QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+                QCoreApplication::processEvents();
+            }
+            const auto *scroll = qobject_cast<QScrollArea *>(stack->currentWidget());
+            const int over = scroll->verticalScrollBar()->maximum();
+            const QString folder = qEnvironmentVariable("UNIDORMS_SHOTS");
+            if (!folder.isEmpty()) {
+                window.grab().save(QStringLiteral("%1/fit-%2-%3.png").arg(folder, code, where));
+            }
+            QVERIFY2(over == 0, qPrintable(QString("%1 is %2 px too tall").arg(where).arg(over)));
+        };
+
+        const auto buttons = window.findChildren<QPushButton *>("navItem");
+        const char *names[] = {"dashboard", "students", "dormitories", "rooms", "restaurant"};
+        for (int i = 0; i < buttons.size(); ++i) {
+            buttons.at(i)->click();
+            check(names[i]);
+        }
+        window.showPage(PageId::Rooms);
+        for (auto *button : window.findChild<RoomsPage *>()->findChildren<QPushButton *>()) {
+            if (button->text() == QCoreApplication::translate("RoomsView", "Table")) {
+                button->click();
+                break;
+            }
+        }
+        check("rooms-table");
+        window.showPage(PageId::Restaurant);
+        auto *restaurant = window.findChild<RestaurantPage *>();
+        for (int tab = 1; tab < 3; ++tab) {
+            restaurant->findChild<QTabWidget *>()->setCurrentIndex(tab);
+            check(QStringLiteral("restaurant-%1").arg(tab));
+        }
+        auto *dormitories = window.findChild<DormitoriesPage *>();
+        window.showPage(PageId::Dormitories);
+        dormitories->open(1);
+        for (int tab = 0; tab < 4; ++tab) {
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            dormitories->findChild<QTabWidget *>()->setCurrentIndex(tab);
+            check(QStringLiteral("dormitory-%1").arg(tab));
         }
     }
 
