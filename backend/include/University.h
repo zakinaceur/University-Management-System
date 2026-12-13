@@ -1,44 +1,68 @@
 #ifndef UNIVERSITY_H
 #define UNIVERSITY_H
+
 #include <string>
 #include <vector>
-#include <array>
-#include <set>
-#include <map>
+#include "Dormitory.h"
+#include "Employee.h"
 #include "Student.h"
+#include "json.hpp"
+
 class University
 {
-public :
-    University(); // will have the map ( names of the universities )
-    void addStudent();
+public:
+    University();
+    explicit University(std::string name);
 
-private :
-    struct sortStudentsAlgo {
-        bool operator()(const Student* a, const Student* b) const {
-            if (a->getYearOfStudy() != b->getYearOfStudy())
-                return a->getYearOfStudy() < b->getYearOfStudy();
-            return a->getfamilyName() < b->getfamilyName();
-        }
-    };
-    std::array<std::vector<Student*> , 5> studenstByYear; //  this array include every student depending on years -> index + 1 = year
-    std::multiset<Student* , sortStudentsAlgo> sortedStudents;
-    std::map<std::string , std::string> schoolsNames;
-    //passwords :
-    const std::string ENSIAPassWord = "";
-    const std::string NHSMPassWord = "";
-    const std::string NHASTPassWord = ":";
-    const std::string NHSNNPassWord = "";
-    const std::string NHSCSPassWord = "";
-    // these passwords will be used later in the login page for access as admin for the school
+    std::string getName() const;
+    void setName(const std::string &name);
 
+    // Creates a student with a generated ID. Returns the new ID, or -1 on
+    // invalid data.
+    long long addStudent(const std::string &firstName, const std::string &familyName,
+                         const BirthDate &birthDate, const std::string &gender,
+                         const std::string &nationality, int academicYear,
+                         const std::string &email = "");
+    bool addStudent(const Student &student);
+    bool removeStudent(long long studentId);
+    Student *findStudent(long long studentId);
+    const Student *findStudent(long long studentId) const;
+    const std::vector<Student> &getStudents() const;
 
+    bool addEmployee(const Employee &employee);
+    bool removeEmployee(long long employeeId);
+    Employee *findEmployee(long long employeeId);
+    const std::vector<Employee> &getEmployees() const;
 
+    bool addDormitory(const Dormitory &dormitory);
+    bool removeDormitory(int dormitoryId);
+    Dormitory *findDormitory(int dormitoryId);
+    const Dormitory *findDormitory(int dormitoryId) const;
+    const std::vector<Dormitory> &getDormitories() const;
 
+    bool assignStudentToRoom(long long studentId, int dormitoryId,
+                             const std::string &blockName, const std::string &roomNumber);
+    bool removeStudentFromRoom(long long studentId);
 
+    int getStudentCount() const;
+    int getEmployeeCount() const;
+    int getDormitoryCount() const;
+    int getTotalCapacity() const;
+    int getOccupiedBeds() const;
+    int getAvailableBeds() const;
+    double getOccupancyRate() const;
+    std::vector<Student *> getUnassignedStudents();
+
+    nlohmann::json toJson() const;
+    void fromJson(const nlohmann::json &data);
+
+private:
+    long long generateStudentId() const;
+
+    std::string m_name;
+    std::vector<Student> m_students;
+    std::vector<Employee> m_employees;
+    std::vector<Dormitory> m_dormitories;
 };
 
 #endif // UNIVERSITY_H
-
-
-
-//include payment system with one card for restau

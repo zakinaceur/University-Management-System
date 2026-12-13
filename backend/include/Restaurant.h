@@ -1,10 +1,37 @@
 #ifndef RESTAURANT_H
 #define RESTAURANT_H
-#include <string>
-#include "Dormitory.h"
-class Restaurant : public Dormitory
-{
 
+#include <array>
+#include <string>
+#include "RestaurantMenu.h"
+#include "json.hpp"
+
+class Restaurant
+{
+public:
+    Restaurant();
+    explicit Restaurant(std::string name);
+
+    std::string getName() const;
+    void setName(const std::string &name);
+
+    RestaurantMenu &getMenu();
+    const RestaurantMenu &getMenu() const;
+
+    int getMealsServed(MealType type) const;
+    void addMealsServed(MealType type, int count = 1);
+    void resetMealsServed();
+
+    bool isOpenNow() const;
+    std::string getOpenStatus() const;
+
+    nlohmann::json toJson() const;
+    void fromJson(const nlohmann::json &data);
+
+private:
+    std::string m_name;
+    RestaurantMenu m_menu;
+    std::array<int, RestaurantMenu::MealCount> m_mealsServedToday;
 };
 
 #endif // RESTAURANT_H

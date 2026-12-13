@@ -22,10 +22,12 @@ public:
     bool isLunchTime()     const;        // 11:00 - 13:00
     bool isDinnerTime()    const;        // 18:00 - 20:00
 
-    static Time now();                   // static factory → current time
+    static Time now();                   // static factory: current time
     int getDay()   const;
     int getMonth() const;
     int getYear()  const;
+    int getWeekDay() const;              // 0 = Monday, 6 = Sunday
+
 private:
     int m_hour;
     int m_minute;

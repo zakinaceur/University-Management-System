@@ -5,9 +5,9 @@ written in C++17 and uses Qt Widgets for the interface. The goal is to keep
 track of students, employees, universities, dormitories, blocks, rooms and
 restaurants, including their menus.
 
-The project is still a work in progress. The main classes and the basic model
-are there, but a lot of the logic and most of the interface still need to be
-written.
+The project is still a work in progress. The backend model is complete — it can
+manage students, employees, dormitories, blocks, rooms and restaurant menus, and
+save/load everything as JSON. The Qt interface is the next step.
 
 ## What we use
 
@@ -30,27 +30,25 @@ UNIDORMS/
 │   │   ├── Person.h        # Base class for people
 │   │   ├── Student.h       # Student (inherits from Person)
 │   │   ├── Employee.h      # Employee (inherits from Person)
-│   │   ├── University.h    # University with students grouped by year
-│   │   ├── Dormitory.h     # Dormitory that belongs to a university
-│   │   ├── block.h         # Block inside a dormitory
+│   │   ├── University.h    # University: students, employees, dormitories
+│   │   ├── Dormitory.h     # Dormitory with blocks and one restaurant
+│   │   ├── Block.h         # Block inside a dormitory
 │   │   ├── Room.h          # Room inside a block
 │   │   ├── Restaurant.h    # Restaurant inside a dormitory
 │   │   ├── RestaurantMenu.h
 │   │   ├── DataManager.h   # Saving and loading (JSON)
-│   │   ├── account.h       # Account types (student, admin, ...)
-│   │   └── timeutil.h      # Date and time helper used by Person
+│   │   └── timeutil.h      # Date and time helper
 │   └── src/                # Implementation, one .cpp per header
 │       ├── Person.cpp
 │       ├── Student.cpp
 │       ├── Employee.cpp
 │       ├── University.cpp
 │       ├── Dormitory.cpp
-│       ├── block.cpp
+│       ├── Block.cpp
 │       ├── Room.cpp
 │       ├── Restaurant.cpp
 │       ├── RestaurantMenu.cpp
 │       ├── DataManager.cpp
-│       ├── account.cpp
 │       └── timeutil.cpp
 │
 ├── ui/                     # Qt user interface
@@ -87,35 +85,66 @@ Person (abstract)
 └── Employee (final)
 
 University
-└── Dormitory
-    ├── Block
-    │   └── Room
-    └── Restaurant
+├── Student        (composition)
+├── Employee       (composition)
+└── Dormitory      (composition)
+    ├── Block      (composition)
+    │   └── Room   (composition)
+    └── Restaurant (composition)
         └── RestaurantMenu
-
-Account
-├── StudentAccount
-├── AdminAccount
-└── BelkacemAccount
 ```
+
+Composition is used on purpose: a dormitory is not a university, and a room is
+not a block. `Room` stores the IDs of its occupants, so the layout stays small
+and easy to save.
 
 ### What each class does
 
 * **Person** stores the basic information of a person (name, birth date, gender,
   nationality). `displayInfo()` is pure virtual, so `Student` and `Employee`
   must implement it.
-* **Student** adds the student ID, university, dormitory, room and block, year of
-  study, email and password checks, and functions to check where the student
-  lives.
-* **Employee** adds an employee ID, the dormitories they work in and their role.
-* **University** keeps students grouped by year, both in an array of vectors and
-  in a sorted multiset, and stores the school names.
-* **Dormitory / Block / Room / Restaurant** describe the campus layout: where
-  students live and eat.
-* **RestaurantMenu** is meant to hold the menu of a restaurant (still empty).
-* **DataManager** is meant to save and load the data as JSON.
-* **Time / BirthDate** give the current date and calculate a person's age.
-* **Account** contains the account types. They are not used yet.
+* **Student** adds the student ID, university, academic year, year joined,
+  email, and the current assignment (dormitory, block, room).
+* **Employee** adds an employee ID, the dormitory they work in and their job.
+* **University** owns the students, employees and dormitories. It creates
+  students with a generated ID (`year * 100000 + sequence`, for example
+  `202600001`), assigns them to rooms, and computes occupancy statistics. It can
+  also be written to and read from JSON.
+* **Dormitory** owns its blocks and one `Restaurant`. It adds and removes blocks,
+  finds rooms, assigns students to rooms (never over capacity) and removes them.
+* **Block / Room** handle rooms and their occupants. A room has a capacity, and
+  refuses to go over it.
+* **Restaurant** owns a `RestaurantMenu` and tracks how many meals were served
+  today. `RestaurantMenu` stores a 7-day menu (Monday first) with breakfast,
+  lunch and dinner service times.
+* **DataManager** saves and loads the whole `University` as JSON. The default
+  file is `unidorms_data.json`; the last error message is available from
+  `DataManager::lastError()`.
+
+### Saved data
+
+`DataManager::save()` writes one JSON object:
+
+```json
+{
+  "version": 1,
+  "university": {
+    "name": "ENSIA",
+    "students": [ ... ],
+    "employees": [ ... ],
+    "dormitories": [ ... ]
+  }
+}
+```
+
+Each dormitory contains its blocks, its rooms and its restaurant menu, so one
+file holds the complete state of the application.
+
+## Accounts and roles
+
+There is deliberately no account hierarchy: the people who use UNIDORMS are the
+dormitory staff, and they all have administrator rights. Students and employees
+are records managed by the staff, not users who sign in.
 
 ## Building the project
 
@@ -148,12 +177,15 @@ in `PATH` or use the "Run" button in Qt Creator so the DLLs are found.
 
 ## What works and what does not (yet)
 
-* The class files and the basic model are in place, and the project builds.
-* The application opens an empty `MainWindow`.
-* Most functions in `Dormitory`, `Block`, `Room`, `Restaurant`, `RestaurantMenu`,
-  `DataManager` and `Account` are still empty.
-* Next steps: save and load data as JSON, add the login, build the student, room,
-  restaurant and admin screens, and write a few tests.
+* The backend is complete and the project builds. It covers students, employees,
+  dormitories, blocks, rooms, restaurant menus, room assignment with capacity
+  checks, occupancy statistics and JSON save/load.
+* The backend was checked with a standalone test program (add students, assign
+  and move rooms, reject a full room, save, load and compare).
+* The application still opens an empty `MainWindow`: the Qt screens are not
+  built yet.
+* Next steps: build the sidebar and pages in `ui/`, connect them to
+  `University`, and add students, dormitories, rooms and restaurant screens.
 
 ## Branches
 

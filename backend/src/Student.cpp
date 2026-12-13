@@ -1,113 +1,155 @@
 #include "Student.h"
+#include "timeutil.h"
 #include <iostream>
-#include <cstdlib>
-#include <ctime>
-Student::Student(std::string first, std::string family, int dorm, std::string university, int year, std::string nation)
-    : Person(first, family, {1, 1, 2000}, "Uknown", nation), studentUniversity(university), studentDorm(dorm), status("no room"), yearOfStudy(year), yearOfJoiningCampus(0), studentEmail(""), studentPassword("") {
 
-    static bool seeded = false;
-    if (!seeded) { std::srand((unsigned int)std::time(nullptr)); seeded = true; }
-
-    Time now;
-    yearOfJoiningCampus = now.getYear();
-
-    long long prefix;
-    if (nation == "Algerian") {
-        prefix = yearOfJoiningCampus;
-    } else {
-        prefix = 9999;
-    }
-
-    long long randomPart = 0;
-    for (int i = 0; i < 8; i++)
-        randomPart = randomPart * 10 + (std::rand() % 10);
-
-    long long multiplier = 100000000LL;
-    studentID = prefix * multiplier + randomPart;
-}
-
-Student::~Student() {}
-
-long long   Student::getstudentID()         const { return studentID;         }
-std::string Student::getstudentUniversity() const { return studentUniversity; }
-int         Student::getstudentDorm()       const { return studentDorm;       }
-std::string Student::getDormsStatus()       const { return status;            }
-int         Student::getYearOfStudy()       const { return yearOfStudy;       }
-std::string Student::getStudentEmail()      const { return studentEmail;      }
-
-void Student::setStudentDorm(int maalma)
+Student::Student()
+    : Person(),
+      m_studentId(0),
+      m_academicYear(1),
+      m_yearJoined(0),
+      m_dormitoryId(-1)
 {
-
 }
 
-bool Student::isStudentInDorms(const Student& flenn) {
-    return flenn.getDormsStatus() == "has a room";
+Student::Student(long long studentId,
+                 std::string firstName,
+                 std::string familyName,
+                 const BirthDate &birthDate,
+                 std::string gender,
+                 std::string nationality,
+                 std::string universityName,
+                 int academicYear,
+                 std::string email)
+    : Person(std::move(firstName), std::move(familyName), birthDate,
+             std::move(gender), std::move(nationality)),
+      m_studentId(studentId),
+      m_universityName(std::move(universityName)),
+      m_academicYear(isValidAcademicYear(academicYear) ? academicYear : 1),
+      m_yearJoined(Time::now().getYear()),
+      m_email(std::move(email)),
+      m_dormitoryId(-1)
+{
 }
 
-void Student::setDormsStatus() {
-    status = (studentDorm != 0) ? "has a room" : "no room";
+bool Student::isValidAcademicYear(int year)
+{
+    return year >= 1 && year <= 5;
 }
 
-void Student::setYearOfStudy() {
-    yearOfStudy++;
-}
-
-void Student::setYearOfJoiningCampus() {
-    Time now;
-    yearOfJoiningCampus = now.getYear();
-}
-
-bool Student::setStudentEmail(std::string email) {
-    bool validENSIA = email.size() > 13 && email.substr(email.size() - 13) == "@ensia.edu.dz";
-    bool validNHSM  = email.size() > 12 && email.substr(email.size() - 12) == "@nhsm.edu.dz";
-
-    if (!validENSIA && !validNHSM) {
-        std::cout << "Invalid email. Must end with @ensia.edu.dz or @nhsm.edu.dz\n";
+bool Student::isValidEmail(const std::string &email)
+{
+    if (email.empty()) {
         return false;
     }
 
-    studentEmail = email;
+    const std::size_t at = email.find('@');
+    if (at == std::string::npos || at == 0 || at + 1 >= email.size()) {
+        return false;
+    }
+
+    const std::size_t dot = email.find('.', at);
+    return dot != std::string::npos && dot + 1 < email.size();
+}
+
+long long Student::getStudentId() const { return m_studentId; }
+std::string Student::getUniversityName() const { return m_universityName; }
+int Student::getAcademicYear() const { return m_academicYear; }
+int Student::getYearJoined() const { return m_yearJoined; }
+std::string Student::getEmail() const { return m_email; }
+int Student::getDormitoryId() const { return m_dormitoryId; }
+std::string Student::getBlockName() const { return m_blockName; }
+std::string Student::getRoomNumber() const { return m_roomNumber; }
+
+bool Student::isAssigned() const
+{
+    return m_dormitoryId >= 0 && !m_roomNumber.empty();
+}
+
+std::string Student::getStatus() const
+{
+    if (!isAssigned()) {
+        return "Not assigned";
+    }
+    return "Assigned to room " + m_roomNumber;
+}
+
+void Student::setUniversityName(const std::string &universityName)
+{
+    m_universityName = universityName;
+}
+
+bool Student::setAcademicYear(int year)
+{
+    if (!isValidAcademicYear(year)) {
+        return false;
+    }
+    m_academicYear = year;
     return true;
 }
 
-bool Student::setStudentPassword(std::string password) {
-    if (password.size() < 8) {
-        std::cout << "Password must be at least 8 characters.\n";
+bool Student::setEmail(const std::string &email)
+{
+    if (!email.empty() && !isValidEmail(email)) {
         return false;
     }
-
-    bool hasUpper  = false;
-    bool hasDigit  = false;
-
-    for (char c : password) {
-        if (std::isupper(c)) hasUpper = true;
-        if (std::isdigit(c)) hasDigit = true;
-    }
-
-    if (!hasUpper) {
-        std::cout << "Password must contain at least one capital letter.\n";
-        return false;
-    }
-    if (!hasDigit) {
-        std::cout << "Password must contain at least one number.\n";
-        return false;
-    }
-
-    studentPassword = password;
-    std::cout << " Password changed successfully! Thank you.\n";
+    m_email = email;
     return true;
 }
 
-void Student::displayInfo() const {
-    std::cout << "Name        : " << getfirstName() << " " << getfamilyName() << "\n"
-              << "ID          : " << studentID << "\n"
-              << "University  : " << studentUniversity << "\n"
-              << "Dorm        : " << studentDorm << "\n"
-              << "Status      : " << status << "\n"
-              << "Year        : " << yearOfStudy << "\n"
-              << "Age         : " << getAge() << "\n"
-              << "Email       : " << (studentEmail.empty() ? "not set" : studentEmail) << "\n";
-    Time* currentTime = new Time();
-    std::cout << "Displayed on :" << currentTime->toFullString();
-    delete currentTime;
+void Student::setYearJoined(int year) { m_yearJoined = year; }
+
+void Student::setAssignment(int dormitoryId, const std::string &blockName,
+                            const std::string &roomNumber)
+{
+    m_dormitoryId = dormitoryId;
+    m_blockName = blockName;
+    m_roomNumber = roomNumber;
+}
+
+void Student::clearAssignment()
+{
+    m_dormitoryId = -1;
+    m_blockName.clear();
+    m_roomNumber.clear();
+}
+
+std::string Student::getRole() const { return "Student"; }
+
+void Student::displayInfo() const
+{
+    std::cout << "Student\n"
+              << "  Name       : " << getFullName() << "\n"
+              << "  Student ID : " << m_studentId << "\n"
+              << "  University : " << (m_universityName.empty() ? "-" : m_universityName) << "\n"
+              << "  Year       : " << m_academicYear << "\n"
+              << "  Age        : " << getAge() << "\n"
+              << "  Email      : " << (m_email.empty() ? "-" : m_email) << "\n"
+              << "  Status     : " << getStatus() << "\n";
+}
+
+nlohmann::json Student::toJson() const
+{
+    nlohmann::json data = Person::toJson();
+    data["studentId"] = m_studentId;
+    data["universityName"] = m_universityName;
+    data["academicYear"] = m_academicYear;
+    data["yearJoined"] = m_yearJoined;
+    data["email"] = m_email;
+    data["dormitoryId"] = m_dormitoryId;
+    data["blockName"] = m_blockName;
+    data["roomNumber"] = m_roomNumber;
+    return data;
+}
+
+void Student::fromJson(const nlohmann::json &data)
+{
+    Person::fromJson(data);
+    m_studentId = data.value("studentId", 0LL);
+    m_universityName = data.value("universityName", "");
+    m_academicYear = data.value("academicYear", 1);
+    m_yearJoined = data.value("yearJoined", 0);
+    m_email = data.value("email", "");
+    m_dormitoryId = data.value("dormitoryId", -1);
+    m_blockName = data.value("blockName", "");
+    m_roomNumber = data.value("roomNumber", "");
 }

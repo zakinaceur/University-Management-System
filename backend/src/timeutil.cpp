@@ -70,7 +70,14 @@ bool Time::isLunchTime() const {
 }
 
 bool Time::isDinnerTime() const {
-    return m_hour >= 19 && m_hour < 21;
+    return m_hour >= 18 && m_hour < 20;
+}
+
+int Time::getWeekDay() const {
+    std::time_t t = std::time(nullptr);
+    std::tm* now = std::localtime(&t);
+    // tm_wday: 0 = Sunday ... 6 = Saturday. Convert to 0 = Monday ... 6 = Sunday.
+    return (now->tm_wday + 6) % 7;
 }
 
 // ── static factory ────────────────────────────────────────────────────────────

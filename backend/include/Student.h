@@ -1,40 +1,59 @@
 #ifndef STUDENT_H
 #define STUDENT_H
+
 #include "Person.h"
-#include <string>
+
 class Student final : public Person
 {
 public:
-    virtual void displayInfo() const override;
-    Student(std::string, std::string, int, std::string, int, std::string);
-    ~Student();
-    long long   getstudentID()         const;
-    std::string getstudentUniversity() const;
-    int         getstudentDorm()       const;
-    std::string getDormsStatus()       const;
-    int         getYearOfStudy()       const;
-    std::string getStudentEmail()                const;
-    bool setStudentEmail(std::string email);      // returns false if invalid
-    bool setStudentPassword(std::string password); // returns false if invalid
-    void setStudentDorm(int maalma);
-    void setDormsStatus();
-    void setYearOfStudy();
-    void setYearOfJoiningCampus();
-    // checking functions : boolean
-    bool isStudentInDorms(const Student& flenn);
-    bool isStudentInRoom(const Student& flenn);
-    bool isStudentInBlock(const Student& flenn);
+    Student();
+    Student(long long studentId,
+            std::string firstName,
+            std::string familyName,
+            const BirthDate &birthDate,
+            std::string gender,
+            std::string nationality,
+            std::string universityName,
+            int academicYear,
+            std::string email = "");
+
+    static bool isValidAcademicYear(int year);
+    static bool isValidEmail(const std::string &email);
+
+    long long getStudentId() const;
+    std::string getUniversityName() const;
+    int getAcademicYear() const;
+    int getYearJoined() const;
+    std::string getEmail() const;
+    int getDormitoryId() const;
+    std::string getBlockName() const;
+    std::string getRoomNumber() const;
+    bool isAssigned() const;
+    std::string getStatus() const;
+
+    void setUniversityName(const std::string &universityName);
+    bool setAcademicYear(int year);
+    bool setEmail(const std::string &email);
+    void setYearJoined(int year);
+    void setAssignment(int dormitoryId, const std::string &blockName,
+                       const std::string &roomNumber);
+    void clearAssignment();
+
+    std::string getRole() const override;
+    void displayInfo() const override;
+
+    nlohmann::json toJson() const override;
+    void fromJson(const nlohmann::json &data) override;
+
 private:
-    long long   studentID;
-    std::string studentUniversity;
-    int         studentDorm;
-    std::string status;
-    int         yearOfStudy;
-    int         yearOfJoiningCampus;
-    std::string studentEmail; // form : ....@ensia.edu.dz ( or ) .....@nhsm.edu.dz invalid otherwise
-    std::string studentPassword; // with conditions (  one capital letter , contain numbers +8 characters, invalid otherwise
-    std::string studentRoom;
-    std::string studentBlock;
-    std::string studentDorms;
+    long long m_studentId;
+    std::string m_universityName;
+    int m_academicYear;
+    int m_yearJoined;
+    std::string m_email;
+    int m_dormitoryId;
+    std::string m_blockName;
+    std::string m_roomNumber;
 };
+
 #endif // STUDENT_H

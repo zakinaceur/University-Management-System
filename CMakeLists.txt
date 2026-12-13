@@ -25,12 +25,11 @@ set(BACKEND_HEADERS
         backend/include/Employee.h
         backend/include/University.h
         backend/include/Dormitory.h
-        backend/include/block.h
+        backend/include/Block.h
         backend/include/Room.h
         backend/include/Restaurant.h
         backend/include/RestaurantMenu.h
         backend/include/DataManager.h
-        backend/include/account.h
         backend/include/timeutil.h
 )
 
@@ -40,12 +39,11 @@ set(BACKEND_SOURCES
         backend/src/Employee.cpp
         backend/src/University.cpp
         backend/src/Dormitory.cpp
-        backend/src/block.cpp
+        backend/src/Block.cpp
         backend/src/Room.cpp
         backend/src/Restaurant.cpp
         backend/src/RestaurantMenu.cpp
         backend/src/DataManager.cpp
-        backend/src/account.cpp
         backend/src/timeutil.cpp
 )
 
