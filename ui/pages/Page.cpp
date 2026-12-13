@@ -57,6 +57,12 @@ void Page::setHeading(const QString &heading, const QString &subtitle, QWidget *
     }
 }
 
+void Page::fillHeight()
+{
+    auto *column = static_cast<QVBoxLayout *>(layout());
+    column->setStretchFactor(m_body, 1);
+}
+
 void Page::clearPage()
 {
     ui::clear(m_actions);
