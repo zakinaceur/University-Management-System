@@ -66,43 +66,87 @@ protected:
         painter.drawText(QPoint(64, height() - 52), "ENSIA · 2025–2026");
     }
 };
+
+// A password field with the eye that shows what was typed.
+QLineEdit *passwordField(const QString &name)
+{
+    auto *field = new QLineEdit;
+    field->setObjectName(name);
+    field->setPlaceholderText(QStringLiteral("••••••••"));
+    field->setEchoMode(QLineEdit::Password);
+    QAction *eye = field->addAction(QIcon(icons::pixmap("eye", theme::Ink600, 18)),
+                                    QLineEdit::TrailingPosition);
+    eye->setToolTip(QObject::tr("Show password"));
+    QObject::connect(eye, &QAction::triggered, field, [field, eye] {
+        const bool show = field->echoMode() == QLineEdit::Password;
+        field->setEchoMode(show ? QLineEdit::Normal : QLineEdit::Password);
+        eye->setIcon(QIcon(icons::pixmap(show ? "eye-off" : "eye", theme::Ink600, 18)));
+        eye->setToolTip(show ? QObject::tr("Hide password") : QObject::tr("Show password"));
+    });
+    return field;
+}
+
+QFrame *errorBanner(QLabel *text)
+{
+    auto *banner = new QFrame;
+    banner->setObjectName(QStringLiteral("banner"));
+    banner->setProperty("tone", "danger");
+    auto *layout = new QVBoxLayout(banner);
+    text->setWordWrap(true);
+    layout->addWidget(text);
+    banner->hide();
+    return banner;
+}
 }
 
 LoginWindow::LoginWindow(DataService &data, QWidget *parent)
     : QDialog(parent, Qt::Window)
     , m_data(data)
-    , m_banner(new QFrame)
+    , m_banner(nullptr)
     , m_bannerText(ui::label(QString(), "error"))
     , m_email(new QLineEdit)
-    , m_password(new QLineEdit)
+    , m_password(passwordField(QStringLiteral("password")))
     , m_passwordError(ui::label(tr("The password does not match this account."), "error"))
     , m_remember(new QCheckBox(tr("Remember me")))
 {
     setObjectName(QStringLiteral("login"));
     setWindowTitle(QStringLiteral("UNIDORMS"));
 
-    m_banner->setObjectName(QStringLiteral("banner"));
-    m_banner->setProperty("tone", "danger");
-    auto *bannerLayout = new QVBoxLayout(m_banner);
-    m_bannerText->setWordWrap(true);
-    bannerLayout->addWidget(m_bannerText);
-    m_banner->hide();
-    m_passwordError->hide();
+    m_signInForm = signInForm();
+    m_signUpForm = signUpForm();
 
+    auto *formSide = new QVBoxLayout;
+    formSide->addStretch();
+    formSide->addWidget(m_signInForm, 0, Qt::AlignHCenter);
+    formSide->addWidget(m_signUpForm, 0, Qt::AlignHCenter);
+    formSide->addStretch();
+
+    auto *layout = new QHBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addWidget(new BrandPanel, 42);
+    layout->addLayout(formSide, 58);
+
+    setMinimumSize(1100, 720);
+    QSize preferred(1440, 1024);
+    if (const QScreen *current = screen()) {
+        preferred = preferred.boundedTo(current->availableSize());
+    }
+    resize(preferred);
+
+    const QString saved = QSettings().value(QStringLiteral("login/email")).toString();
+    m_email->setText(saved);
+    m_remember->setChecked(!saved.isEmpty());
+    showSignUp(false);
+    (saved.isEmpty() ? m_email : m_password)->setFocus();
+}
+
+QWidget *LoginWindow::signInForm()
+{
+    m_banner = errorBanner(m_bannerText);
+    m_passwordError->hide();
     m_email->setObjectName(QStringLiteral("email"));
     m_email->setPlaceholderText(QStringLiteral("name@ensia.edu.dz"));
-    m_password->setObjectName(QStringLiteral("password"));
-    m_password->setPlaceholderText(QStringLiteral("••••••••"));
-    m_password->setEchoMode(QLineEdit::Password);
-    QAction *eye = m_password->addAction(QIcon(icons::pixmap("eye", theme::Ink600, 18)),
-                                         QLineEdit::TrailingPosition);
-    eye->setToolTip(tr("Show password"));
-    connect(eye, &QAction::triggered, this, [this, eye] {
-        const bool show = m_password->echoMode() == QLineEdit::Password;
-        m_password->setEchoMode(show ? QLineEdit::Normal : QLineEdit::Password);
-        eye->setIcon(QIcon(icons::pixmap(show ? "eye-off" : "eye", theme::Ink600, 18)));
-        eye->setToolTip(show ? tr("Hide password") : tr("Show password"));
-    });
 
     QPushButton *forgot = ui::link(tr("Forgot password?"));
     connect(forgot, &QPushButton::clicked, this, [this] {
@@ -113,10 +157,16 @@ LoginWindow::LoginWindow(DataService &data, QWidget *parent)
     options->addStretch();
     options->addWidget(forgot);
 
-    QPushButton *enter = ui::button(tr("Sign in"), "primary");
-    enter->setObjectName(QStringLiteral("signIn"));
-    enter->setDefault(true);
-    connect(enter, &QPushButton::clicked, this, [this] { signIn(); });
+    m_signInButton = ui::button(tr("Sign in"), "primary");
+    m_signInButton->setObjectName(QStringLiteral("signIn"));
+    connect(m_signInButton, &QPushButton::clicked, this, [this] { signIn(); });
+
+    QPushButton *create = ui::link(tr("Create an account"));
+    connect(create, &QPushButton::clicked, this, [this] { showSignUp(true); });
+    auto *join = new QHBoxLayout;
+    join->addWidget(ui::label(tr("New here?"), "muted"));
+    join->addWidget(create);
+    join->addStretch();
 
     auto *demo = new QFrame;
     demo->setObjectName(QStringLiteral("demoBox"));
@@ -149,34 +199,84 @@ LoginWindow::LoginWindow(DataService &data, QWidget *parent)
     form->addSpacing(8);
     form->addLayout(options);
     form->addSpacing(8);
-    form->addWidget(enter);
+    form->addWidget(m_signInButton);
+    form->addLayout(join);
     form->addSpacing(8);
     form->addWidget(ui::label(tr("Staff access only."), "small"));
     form->addSpacing(8);
     form->addWidget(demo);
+    return card;
+}
 
-    auto *formSide = new QVBoxLayout;
-    formSide->addStretch();
-    formSide->addWidget(card, 0, Qt::AlignHCenter);
-    formSide->addStretch();
+QWidget *LoginWindow::signUpForm()
+{
+    m_signUpError = ui::label(QString(), "error");
+    m_signUpBanner = errorBanner(m_signUpError);
+    m_fullName = new QLineEdit;
+    m_fullName->setObjectName(QStringLiteral("fullName"));
+    m_fullName->setPlaceholderText(tr("First and family name"));
+    m_newEmail = new QLineEdit;
+    m_newEmail->setObjectName(QStringLiteral("newEmail"));
+    m_newEmail->setPlaceholderText(QStringLiteral("name@ensia.edu.dz"));
+    m_newPassword = passwordField(QStringLiteral("newPassword"));
+    m_confirm = passwordField(QStringLiteral("confirmPassword"));
 
-    auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
-    layout->addWidget(new BrandPanel, 42);
-    layout->addLayout(formSide, 58);
+    m_signUpButton = ui::button(tr("Create account"), "primary");
+    m_signUpButton->setObjectName(QStringLiteral("createAccount"));
+    connect(m_signUpButton, &QPushButton::clicked, this, [this] { signUp(); });
 
-    setMinimumSize(1100, 720);
-    QSize preferred(1440, 1024);
-    if (const QScreen *current = screen()) {
-        preferred = preferred.boundedTo(current->availableSize());
+    QPushButton *back = ui::link(tr("Sign in"));
+    connect(back, &QPushButton::clicked, this, [this] { showSignUp(false); });
+    auto *have = new QHBoxLayout;
+    have->addWidget(ui::label(tr("Already have an account?"), "muted"));
+    have->addWidget(back);
+    have->addStretch();
+
+    auto *card = new QWidget;
+    card->setFixedWidth(400);
+    auto *form = new QVBoxLayout(card);
+    form->setSpacing(8);
+    form->addWidget(ui::label(tr("Create your account"), "h1"));
+    form->addSpacing(8);
+    form->addWidget(ui::label(tr("For dormitory and restaurant staff."), "muted"));
+    form->addSpacing(8);
+    form->addWidget(m_signUpBanner);
+    const std::pair<QString, QLineEdit *> fields[] = {{tr("Full name"), m_fullName},
+                                                      {tr("Email"), m_newEmail},
+                                                      {tr("Password"), m_newPassword},
+                                                      {tr("Confirm password"), m_confirm}};
+    for (const auto &field : fields) {
+        form->addSpacing(8);
+        form->addWidget(ui::label(field.first, "small"));
+        form->addWidget(field.second);
     }
-    resize(preferred);
+    form->addWidget(ui::label(
+        tr("At least 8 characters, with a capital, a small letter and a digit."), "small"));
+    form->addSpacing(8);
+    form->addWidget(m_signUpButton);
+    form->addLayout(have);
+    return card;
+}
 
-    const QString saved = QSettings().value(QStringLiteral("login/email")).toString();
-    m_email->setText(saved);
-    m_remember->setChecked(!saved.isEmpty());
-    (saved.isEmpty() ? m_email : m_password)->setFocus();
+void LoginWindow::showSignUp(bool on)
+{
+    m_signInForm->setVisible(!on);
+    m_signUpForm->setVisible(on);
+    // Enter presses the default button, so it has to follow the visible form.
+    (on ? m_signUpButton : m_signInButton)->setDefault(true);
+    (on ? m_fullName : m_email)->setFocus();
+}
+
+void LoginWindow::signUp()
+{
+    const QString problem = m_data.signUp(m_fullName->text(), m_newEmail->text(),
+                                          m_newPassword->text(), m_confirm->text());
+    if (problem.isEmpty()) {
+        accept();
+        return;
+    }
+    m_signUpError->setText(problem);
+    m_signUpBanner->show();
 }
 
 void LoginWindow::showProblem(const QString &message)
