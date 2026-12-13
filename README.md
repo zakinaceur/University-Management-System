@@ -26,6 +26,8 @@ Also:
 * **Family names are written in capitals** (Yasmine BENALI), so they are easy to
   spot.
 * For **dates**, type the digits or pick a day in the calendar.
+* **No scrolling:** every page fits the screen, and long lists have page
+  buttons. A meal holds up to 9 dishes.
 
 ## How to run it
 
