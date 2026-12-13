@@ -1,0 +1,18 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/">
+        <file>theme.qss</file>
+        <file>fonts/Inter-Regular.ttf</file>
+        <file>fonts/Inter-Medium.ttf</file>
+        <file>fonts/Inter-SemiBold.ttf</file>
+        <file>fonts/JetBrainsMono-Regular.ttf</file>
+        <file>icons/bell.svg</file>
+        <file>icons/building.svg</file>
+        <file>icons/chevron.svg</file>
+        <file>icons/door.svg</file>
+        <file>icons/home.svg</file>
+        <file>icons/search.svg</file>
+        <file>icons/users.svg</file>
+        <file>icons/utensils.svg</file>
+    </qresource>
+</RCC>
