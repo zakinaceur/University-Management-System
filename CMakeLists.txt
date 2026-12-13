@@ -6,7 +6,7 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Svg)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Widgets Svg LinguistTools)
 
 # Qt user interface (everything except the entry point)
 set(UI_FILES
@@ -14,6 +14,8 @@ set(UI_FILES
         ui/AppStyle.h
         ui/Icons.cpp
         ui/Icons.h
+        ui/Language.cpp
+        ui/Language.h
         ui/LoginWindow.cpp
         ui/LoginWindow.h
         ui/mainwindow.cpp
@@ -54,6 +56,8 @@ set(UI_FILES
         ui/widgets/Charts.h
         ui/widgets/Controls.cpp
         ui/widgets/Controls.h
+        ui/widgets/DateField.cpp
+        ui/widgets/DateField.h
         ui/widgets/Overlay.cpp
         ui/widgets/Overlay.h
         ui/widgets/Sidebar.cpp
@@ -108,6 +112,17 @@ target_link_libraries(unidorms_core PUBLIC Qt6::Widgets Qt6::Svg)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(unidorms_core PUBLIC -Wall -Wextra -Wpedantic)
 endif()
+
+# French and Arabic. After changing text, refresh the .ts files with
+# lupdate ui -locations none -ts resources/i18n/unidorms_fr.ts resources/i18n/unidorms_ar.ts
+set(TS_FILES resources/i18n/unidorms_fr.ts resources/i18n/unidorms_ar.ts)
+set_source_files_properties(${TS_FILES} PROPERTIES
+    OUTPUT_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/i18n)
+qt_add_lrelease(unidorms_core TS_FILES ${TS_FILES} QM_FILES_OUTPUT_VARIABLE QM_FILES)
+qt_add_resources(unidorms_core i18n
+    PREFIX /i18n
+    BASE ${CMAKE_CURRENT_BINARY_DIR}/i18n
+    FILES ${QM_FILES})
 
 qt_add_executable(UNIDORMS ui/main.cpp)
 target_link_libraries(UNIDORMS PRIVATE unidorms_core)
