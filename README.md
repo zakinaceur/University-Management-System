@@ -149,11 +149,6 @@ Translate them in **Qt Linguist** and build again.
 
 The demo account is the only exception to the password rule.
 
-## Not done yet
-
-* Changing your password from the app.
-* A screen for employees.
-* Limiting who can create an account (now anyone who opens the app can).
 * The meal statistics are example numbers. The app does not count meals.
 
 ## Working on the project
